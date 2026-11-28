@@ -1,4 +1,11 @@
 const pool = require('./db');
+const {
+  VERIFIED_DOCUMENTS,
+  VERIFIED_FEES,
+  VERIFIED_OFFICES,
+  VERIFIED_SERVICE_OFFICES,
+} = require('./data/verifiedChecklistData');
+const { VERIFIED_SERVICE_RECORDS } = require('./data/verifiedKnowledgeBase');
 
 const CREATE_USERS_TABLE = `
 CREATE TABLE IF NOT EXISTS users (
@@ -92,6 +99,101 @@ CREATE TABLE IF NOT EXISTS request_documents (
   PRIMARY KEY (id),
   KEY idx_docs_request (request_id),
   KEY idx_docs_user (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+`;
+
+const CREATE_DOC_REQUIREMENTS_TABLE = `
+CREATE TABLE IF NOT EXISTS document_requirements (
+  id               INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  service_id       INT UNSIGNED NOT NULL,
+  case_type        ENUM('all','new','correction','renewal') NOT NULL DEFAULT 'all',
+  document_name_bn VARCHAR(255) NOT NULL,
+  document_name_en VARCHAR(255) NOT NULL,
+  is_mandatory     TINYINT(1)   NOT NULL DEFAULT 1,
+  notes_bn         VARCHAR(500) NULL,
+  notes_en         VARCHAR(500) NULL,
+  PRIMARY KEY (id),
+  KEY idx_doc_req_service_case (service_id, case_type)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+`;
+
+const CREATE_FEES_TABLE = `
+CREATE TABLE IF NOT EXISTS fees (
+  id               INT UNSIGNED  NOT NULL AUTO_INCREMENT,
+  service_id       INT UNSIGNED  NOT NULL,
+  case_type        ENUM('all','new','correction','renewal') NOT NULL DEFAULT 'all',
+  amount_bdt       DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+  fee_label_bn     VARCHAR(150)  NOT NULL,
+  fee_label_en     VARCHAR(150)  NOT NULL,
+  description_bn   VARCHAR(500)  NOT NULL,
+  description_en   VARCHAR(500)  NOT NULL,
+  source_name      VARCHAR(150)  NOT NULL,
+  source_link      VARCHAR(500)  NOT NULL,
+  last_verified_at DATE          NOT NULL,
+  is_verified      TINYINT(1)    NOT NULL DEFAULT 1,
+  PRIMARY KEY (id),
+  KEY idx_fees_service_case (service_id, case_type)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+`;
+
+const CREATE_OFFICES_TABLE = `
+CREATE TABLE IF NOT EXISTS offices (
+  id           INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  name_bn      VARCHAR(200) NOT NULL,
+  name_en      VARCHAR(200) NOT NULL,
+  address_bn   VARCHAR(300) NOT NULL,
+  address_en   VARCHAR(300) NOT NULL,
+  district_bn  VARCHAR(100) NOT NULL,
+  district_en  VARCHAR(100) NOT NULL,
+  contact_info VARCHAR(200) NULL,
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+`;
+
+const CREATE_SERVICE_OFFICES_TABLE = `
+CREATE TABLE IF NOT EXISTS service_offices (
+  service_id INT UNSIGNED NOT NULL,
+  office_id  INT UNSIGNED NOT NULL,
+  PRIMARY KEY (service_id, office_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+`;
+
+const CREATE_SERVICE_RECORDS_TABLE = `
+CREATE TABLE IF NOT EXISTS service_records (
+  id                INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  service_id        INT UNSIGNED NOT NULL,
+  case_type         ENUM('all','new','correction','renewal') NOT NULL DEFAULT 'all',
+  record_type       VARCHAR(50)  NOT NULL,
+  keywords          VARCHAR(500) NOT NULL,
+  content_bn        TEXT         NOT NULL,
+  content_en        TEXT         NOT NULL,
+  source_name       VARCHAR(150) NOT NULL,
+  official_link     VARCHAR(500) NOT NULL,
+  verification_date DATE         NOT NULL,
+  embedding         JSON         NULL,
+  PRIMARY KEY (id),
+  KEY idx_sr_service (service_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+`;
+
+const CREATE_AI_ANSWERS_TABLE = `
+CREATE TABLE IF NOT EXISTS ai_answers (
+  id            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id       BIGINT UNSIGNED NOT NULL,
+  question_text TEXT            NOT NULL,
+  answer_text   TEXT            NOT NULL,
+  is_verified   TINYINT(1)      NOT NULL DEFAULT 0,
+  created_at    TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_aa_user (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+`;
+
+const CREATE_ANSWER_SOURCES_TABLE = `
+CREATE TABLE IF NOT EXISTS answer_sources (
+  answer_id BIGINT UNSIGNED NOT NULL,
+  record_id INT UNSIGNED    NOT NULL,
+  PRIMARY KEY (answer_id, record_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 `;
 
@@ -192,6 +294,77 @@ async function initDatabase() {
     // 5. Ensure service_requests & request_documents tables
     await ensureTable('service_requests', CREATE_REQUESTS_TABLE);
     await ensureTable('request_documents', CREATE_DOCUMENTS_TABLE);
+
+    // 6. Ensure FR7 verified checklist tables and seed data
+    await ensureTable('document_requirements', CREATE_DOC_REQUIREMENTS_TABLE);
+    await ensureTable('fees', CREATE_FEES_TABLE);
+    await ensureTable('offices', CREATE_OFFICES_TABLE);
+    await ensureTable('service_offices', CREATE_SERVICE_OFFICES_TABLE);
+
+    if (await tableExists('document_requirements')) {
+      const [docRows] = await pool.execute('SELECT COUNT(*) AS count FROM document_requirements');
+      if (docRows[0].count === 0) {
+        for (const d of VERIFIED_DOCUMENTS) {
+          await pool.execute(
+            'INSERT IGNORE INTO document_requirements (id, service_id, case_type, document_name_bn, document_name_en, is_mandatory, notes_bn, notes_en) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+            d
+          );
+        }
+      }
+    }
+
+    if (await tableExists('fees')) {
+      const [feeRows] = await pool.execute('SELECT COUNT(*) AS count FROM fees');
+      if (feeRows[0].count === 0) {
+        for (const f of VERIFIED_FEES) {
+          await pool.execute(
+            'INSERT IGNORE INTO fees (id, service_id, case_type, amount_bdt, fee_label_bn, fee_label_en, description_bn, description_en, source_name, source_link, last_verified_at, is_verified) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            f
+          );
+        }
+      }
+    }
+
+    if (await tableExists('offices')) {
+      const [officeRows] = await pool.execute('SELECT COUNT(*) AS count FROM offices');
+      if (officeRows[0].count === 0) {
+        for (const o of VERIFIED_OFFICES) {
+          await pool.execute(
+            'INSERT IGNORE INTO offices (id, name_bn, name_en, address_bn, address_en, district_bn, district_en, contact_info) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+            o
+          );
+        }
+      }
+    }
+
+    if (await tableExists('service_offices')) {
+      const [soRows] = await pool.execute('SELECT COUNT(*) AS count FROM service_offices');
+      if (soRows[0].count === 0) {
+        for (const so of VERIFIED_SERVICE_OFFICES) {
+          await pool.execute(
+            'INSERT IGNORE INTO service_offices (service_id, office_id) VALUES (?, ?)',
+            so
+          );
+        }
+      }
+    }
+
+    // 7. Ensure FR8-FR10 verified knowledge base & Q&A tables
+    await ensureTable('service_records', CREATE_SERVICE_RECORDS_TABLE);
+    await ensureTable('ai_answers', CREATE_AI_ANSWERS_TABLE);
+    await ensureTable('answer_sources', CREATE_ANSWER_SOURCES_TABLE);
+
+    if (await tableExists('service_records')) {
+      const [srRows] = await pool.execute('SELECT COUNT(*) AS count FROM service_records');
+      if (srRows[0].count === 0) {
+        for (const r of VERIFIED_SERVICE_RECORDS) {
+          await pool.execute(
+            'INSERT IGNORE INTO service_records (id, service_id, case_type, record_type, keywords, content_bn, content_en, source_name, official_link, verification_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [r.id, r.serviceId, r.caseType, r.recordType, r.keywords, r.contentBn, r.contentEn, r.sourceName, r.officialLink, r.verificationDate]
+          );
+        }
+      }
+    }
 
     console.log('[initDb] Database schema and tables verified successfully.');
     return true;
