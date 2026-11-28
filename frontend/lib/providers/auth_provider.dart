@@ -125,6 +125,31 @@ class AuthProvider extends ChangeNotifier {
     return await _api.getMyServiceRequests(_token!);
   }
 
+  /// FR7: Fetch verified document, fee & office checklist for a request
+  Future<Map<String, dynamic>?> fetchRequestChecklist(dynamic requestId, {String? caseType}) async {
+    if (_token == null) return null;
+    final res = await _api.getRequestChecklist(
+      _token!,
+      requestId,
+      language: _lang,
+      caseType: caseType,
+    );
+    final checklist = res['checklist'];
+    return checklist is Map ? Map<String, dynamic>.from(checklist) : null;
+  }
+
+  /// FR8-FR10: Ask a verified knowledge-base question
+  Future<Map<String, dynamic>> askVerifiedQuestion(String question) async {
+    if (_token == null) throw ApiException('Not authenticated');
+    final res = await _api.askVerifiedQuestion(_token!, question, language: _lang);
+    return Map<String, dynamic>.from(res['qa'] as Map);
+  }
+
+  Future<List<Map<String, dynamic>>> fetchQaHistory() async {
+    if (_token == null) return [];
+    return await _api.getQaHistory(_token!);
+  }
+
   /// FR11-FR15: Document upload, OCR & readiness check
   Future<List<Map<String, dynamic>>> fetchRequestDocuments(String requestId) async {
     if (_token == null) return [];
