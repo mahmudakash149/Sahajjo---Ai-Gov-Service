@@ -19,4 +19,7 @@ router.get('/my', requireAuth, ctrl.listMyRequests);
 // FR6: Follow-up Questions and Refined Guidance Route
 router.post('/:id/follow-up', requireAuth, requestLimiter, followUpRules, validate, ctrl.submitFollowUp);
 
+// FR7: Verified Document, Fee, and Office Checklist Route
+router.get('/:id/checklist', requireAuth, ctrl.getRequestChecklist);
+
 module.exports = router;
