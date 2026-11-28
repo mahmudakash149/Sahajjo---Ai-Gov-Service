@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../l10n/strings.dart';
 import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
 import 'document_upload_screen.dart';
@@ -103,7 +105,6 @@ class _RequestInputScreenState extends State<RequestInputScreen> {
         trackingId: trackingId,
         initialAiDiagnosis: aiDiagnosis,
         onRefined: _loadHistory,
-      ),
       ),
     );
   }
@@ -518,6 +519,35 @@ class _GuidanceBottomSheetWidgetState extends State<GuidanceBottomSheetWidget> {
   final Map<String, String> _selectedAnswers = {};
   bool _refining = false;
   String? _refineError;
+  Map<String, dynamic>? _checklist;
+  bool _loadingChecklist = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final existing = _ai['verifiedChecklist'];
+    if (existing is Map) {
+      _checklist = Map<String, dynamic>.from(existing);
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _loadChecklist());
+    }
+  }
+
+  Future<void> _loadChecklist() async {
+    if (!mounted) return;
+    setState(() => _loadingChecklist = true);
+    try {
+      final auth = context.read<AuthProvider>();
+      final fetched = await auth.fetchRequestChecklist(widget.trackingId);
+      if (mounted && fetched != null) {
+        setState(() => _checklist = fetched);
+      }
+    } catch (_) {
+      // Non-fatal: keep existing AI guidance visible
+    } finally {
+      if (mounted) setState(() => _loadingChecklist = false);
+    }
+  }
 
   Future<void> _submitRefinement(AuthProvider auth) async {
     if (_selectedAnswers.isEmpty) {
@@ -576,6 +606,9 @@ class _GuidanceBottomSheetWidgetState extends State<GuidanceBottomSheetWidget> {
       if (newAi != null) {
         setState(() {
           _ai = Map<String, dynamic>.from(newAi);
+          if (newAi['verifiedChecklist'] is Map) {
+            _checklist = Map<String, dynamic>.from(newAi['verifiedChecklist'] as Map);
+          }
           _selectedAnswers.clear();
         });
       }
@@ -1012,6 +1045,19 @@ class _GuidanceBottomSheetWidgetState extends State<GuidanceBottomSheetWidget> {
 
           const SizedBox(height: 20),
 
+          // FR7: Verified Document, Fee, and Office Checklist from Verified Database
+          if (_loadingChecklist) ...[
+            const Center(
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: 12),
+                child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF006A4E)),
+              ),
+            ),
+          ] else if (_checklist != null) ...[
+            _buildVerifiedChecklistSection(_checklist!, s, isBn),
+            const SizedBox(height: 20),
+          ],
+
           // Required Documents
           if (docs.isNotEmpty) ...[
             Text(
@@ -1116,6 +1162,305 @@ class _GuidanceBottomSheetWidgetState extends State<GuidanceBottomSheetWidget> {
             onPressed: () => Navigator.pop(context),
             child: Text(s.close),
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildVerifiedChecklistSection(Map<String, dynamic> checklist, S s, bool isBn) {
+    final isVerified = checklist['isVerified'] == true;
+    final notVerifiedMsg = checklist['notVerifiedMessage']?.toString() ?? '';
+    final caseType = checklist['caseType']?.toString() ?? 'new';
+    final docs = (checklist['documents'] as List? ?? []).whereType<Map>().toList();
+    final fees = (checklist['fees'] as List? ?? []).whereType<Map>().toList();
+    final offices = (checklist['offices'] as List? ?? []).whereType<Map>().toList();
+    final verification = (checklist['verification'] as Map?) ?? {};
+    final sourceName = verification['sourceName']?.toString() ?? '';
+    final sourceLink = verification['sourceLink']?.toString() ?? '';
+    final lastVerifiedAt = verification['lastVerifiedAt']?.toString() ?? '';
+
+    if (!isVerified) {
+      return Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.amber.shade50,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.amber.shade400),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.warning_amber_rounded, color: Colors.amber.shade800, size: 22),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    s.notVerifiedTitle,
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13.5,
+                      color: Colors.amber.shade900,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    notVerifiedMsg,
+                    style: TextStyle(fontSize: 12.5, color: Colors.grey.shade800, height: 1.35),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFF006A4E).withValues(alpha: 0.35), width: 1.2),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.verified_rounded, color: Color(0xFF006A4E), size: 20),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  s.verifiedChecklistTitle,
+                  style: const TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF006A4E),
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF006A4E).withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  '${s.caseTypeLabel} ${caseType.toUpperCase()}',
+                  style: const TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF006A4E),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const Divider(height: 18),
+
+          // Verified Documents
+          ...docs.map((doc) {
+            final name = doc['name']?.toString() ?? '';
+            final isMandatory = doc['isMandatory'] == true;
+            final notes = doc['notes']?.toString() ?? '';
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    isMandatory ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
+                    color: isMandatory ? const Color(0xFF006A4E) : Colors.grey.shade600,
+                    size: 18,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                name,
+                                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: isMandatory ? Colors.red.shade50 : Colors.grey.shade100,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                isMandatory ? s.mandatoryBadge : s.optionalBadge,
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                  color: isMandatory ? Colors.red.shade700 : Colors.grey.shade700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (notes.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Text(
+                              notes,
+                              style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+
+          // Official Fees
+          if (fees.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              s.officialFeesTitle,
+              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Colors.black87),
+            ),
+            const SizedBox(height: 6),
+            ...fees.map((fee) {
+              final label = fee['label']?.toString() ?? '';
+              final desc = fee['description']?.toString() ?? '';
+              return Container(
+                margin: const EdgeInsets.only(bottom: 6),
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF0FDF4),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF006A4E),
+                      ),
+                    ),
+                    if (desc.isNotEmpty) ...[
+                      const SizedBox(height: 3),
+                      Text(desc, style: TextStyle(fontSize: 12, color: Colors.grey.shade800, height: 1.3)),
+                    ],
+                  ],
+                ),
+              );
+            }),
+          ],
+
+          // Responsible Office
+          if (offices.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              s.responsibleOfficeTitle,
+              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Colors.black87),
+            ),
+            const SizedBox(height: 6),
+            ...offices.map((office) {
+              final name = office['name']?.toString() ?? '';
+              final address = office['address']?.toString() ?? '';
+              final contact = office['contactInfo']?.toString() ?? '';
+              return Container(
+                margin: const EdgeInsets.only(bottom: 6),
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade50,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: Colors.grey.shade200),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(name, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
+                    if (address.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(address, style: TextStyle(fontSize: 11.5, color: Colors.grey.shade700)),
+                      ),
+                    if (contact.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(
+                          contact,
+                          style: const TextStyle(fontSize: 11.5, color: Color(0xFF006A4E), fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                  ],
+                ),
+              );
+            }),
+          ],
+
+          // Verification Footer (Source Name, Link & Last Verification Date)
+          if (sourceName.isNotEmpty || sourceLink.isNotEmpty || lastVerifiedAt.isNotEmpty) ...[
+            const Divider(height: 16),
+            if (sourceName.isNotEmpty)
+              Text(
+                '${s.verifiedSourceLabel} $sourceName',
+                style: TextStyle(fontSize: 11.5, color: Colors.grey.shade700, fontWeight: FontWeight.w600),
+              ),
+            if (sourceLink.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: InkWell(
+                  onTap: () async {
+                    final uri = Uri.tryParse(sourceLink);
+                    if (uri != null && await canLaunchUrl(uri)) {
+                      await launchUrl(
+                        uri,
+                        mode: LaunchMode.platformDefault,
+                        webOnlyWindowName: '_blank',
+                      );
+                    }
+                  },
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          sourceLink,
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            color: Colors.blue,
+                            decoration: TextDecoration.underline,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      const Icon(Icons.open_in_new_rounded, size: 13, color: Colors.blue),
+                    ],
+                  ),
+                ),
+              ),
+            if (lastVerifiedAt.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(
+                  '${s.lastVerifiedLabel} $lastVerifiedAt',
+                  style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                ),
+              ),
+          ],
         ],
       ),
     );

@@ -90,6 +90,35 @@ class S {
   String get refinedBadge => _t('✓ আপনার পছন্দের ভিত্তিতে সুনির্দিষ্ট', '✓ Tailored to your selection');
   String get selectAnswerPrompt => _t('অনুগ্রহ করে অন্তত একটি প্রশ্নের উত্তর দিন', 'Please select at least one option to refine');
 
+  // FR7 Verified Document, Fee & Office Checklist
+  String get verifiedChecklistTitle => _t('যাচাইকৃত কাগজপত্র ও ফি চেকলিস্ট', 'Verified Document & Fee Checklist');
+  String get officialFeesTitle => _t('সরকারি ফি', 'Official Fees');
+  String get responsibleOfficeTitle => _t('সংশ্লিষ্ট অফিস', 'Responsible Office');
+  String get mandatoryBadge => _t('আবশ্যক', 'Mandatory');
+  String get optionalBadge => _t('প্রযোজ্য ক্ষেত্রে', 'Optional');
+  String get verifiedSourceLabel => _t('তথ্যের উৎস:', 'Source:');
+  String get lastVerifiedLabel => _t('সর্বশেষ যাচাই:', 'Last Verified:');
+  String get notVerifiedTitle => _t('যাচাইকৃত নয়', 'Not Verified');
+  String get caseTypeLabel => _t('ধরন:', 'Case:');
+  String get bdtUnit => _t('টাকা', 'BDT');
+
+  // FR8-FR10 Verified Q&A
+  String get tabAskQa => _t('প্রশ্ন করুন', 'Ask AI');
+  String get askQaTitle => _t('যাচাইকৃত প্রশ্নোত্তর (FR8-FR10)', 'Verified Q&A (FR8-FR10)');
+  String get askQaSubtitle => _t(
+        'শুধুমাত্র যাচাইকৃত সরকারি ডাটাবেজ থেকে উৎস ও তারিখসহ উত্তর পান।',
+        'Get answers strictly from verified government records with official sources.',
+      );
+  String get askQaHint => _t('আপনার প্রশ্ন লিখুন (যেমন: এনআইডি সংশোধন ফি কত?)', 'Type your question (e.g., What is the NID correction fee?)');
+  String get askQaBtn => _t('যাচাইকৃত উত্তর দেখুন', 'Get Verified Answer');
+  String get askingQa => _t('তথ্য খোঁজা হচ্ছে…', 'Searching records…');
+  String get verifiedAnswerBadge => _t('যাচাইকৃত উত্তর', 'Verified Answer');
+  String get unverifiedAnswerBadge => _t('যাচাইকৃত নয়', 'Not Verified');
+  String get qaHistoryTitle => _t('সাম্প্রতিক প্রশ্নোত্তর', 'Recent Q&A');
+  String get qaSample1 => _t('এনআইডি সংশোধন ফি কত?', 'What is the NID correction fee?');
+  String get qaSample2 => _t('ই-পাসপোর্ট ফি কত?', 'What is the e-Passport fee?');
+  String get qaSample3 => _t('ই-নামজারি ফি ও সময় কত?', 'What is the e-Mutation fee?');
+
   // Validation
   String get reqName => _t('নাম লিখুন (কমপক্ষে ২ অক্ষর)', 'Enter your name (min 2 characters)');
   String get badPhone => _t('সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)', 'Enter a valid mobile number (01XXXXXXXXX)');

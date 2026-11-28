@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const pool = require('../db');
 const { identifyServiceWithGemini, refineServiceWithGemini } = require('../services/geminiService');
+const { inferCaseType, getVerifiedChecklist } = require('../services/checklistService');
 const { ensureRequestsTable } = require('../initDb');
 
 // Persistent store fallback file path
@@ -46,6 +47,11 @@ async function createRequest(req, res, next) {
 
     // 1. Identify service and generate guidelines + follow-up questions with Gemini AI
     const aiDiagnosis = await identifyServiceWithGemini(requestText, language);
+
+    // FR7: Attach verified checklist from database based on identified service and request context
+    const initialCaseType = inferCaseType([], requestText, aiDiagnosis.serviceId);
+    aiDiagnosis.verifiedChecklist = await getVerifiedChecklist(aiDiagnosis.serviceId, initialCaseType, language);
+
     const diagnosisJson = JSON.stringify(aiDiagnosis);
 
     try {
@@ -180,6 +186,14 @@ async function submitFollowUp(req, res, next) {
       foundRequest.language || 'bn'
     );
 
+    // FR7: Generate verified document, fee, and office checklist from database based on user's answers
+    const caseType = inferCaseType(answers, foundRequest.requestText, refinedDiagnosis.serviceId);
+    refinedDiagnosis.verifiedChecklist = await getVerifiedChecklist(
+      refinedDiagnosis.serviceId,
+      caseType,
+      foundRequest.language || 'bn'
+    );
+
     const diagnosisJson = JSON.stringify(refinedDiagnosis);
 
     // 4. Update in DB if available
@@ -299,8 +313,61 @@ async function listMyRequests(req, res, next) {
   }
 }
 
+// FR7: GET /api/requests/:id/checklist - Generate/fetch verified document, fee & office checklist
+async function getRequestChecklist(req, res, next) {
+  try {
+    const userId = req.user.id;
+    const requestId = req.params.id;
+    let foundRequest = null;
+
+    try {
+      const [rows] = await pool.execute(
+        `SELECT id, user_id AS userId, request_text AS requestText, language, status, ai_diagnosis AS aiDiagnosis
+         FROM service_requests
+         WHERE id = ? AND user_id = ?`,
+        [requestId, userId]
+      );
+      if (rows && rows.length > 0) {
+        foundRequest = rows[0];
+      }
+    } catch (err) {
+      console.warn('[Request Controller] DB query failed in getRequestChecklist:', err.message);
+    }
+
+    if (!foundRequest) {
+      foundRequest = inMemoryRequests.find(
+        (r) => String(r.id) === String(requestId) && String(r.userId) === String(userId)
+      );
+    }
+
+    if (!foundRequest) {
+      return res.status(404).json({ message: 'Service request not found or access denied' });
+    }
+
+    let diagnosis = foundRequest.aiDiagnosis;
+    if (typeof diagnosis === 'string') {
+      try {
+        diagnosis = JSON.parse(diagnosis);
+      } catch (_) {
+        diagnosis = {};
+      }
+    }
+
+    const language = req.query.lang || foundRequest.language || 'bn';
+    const serviceId = diagnosis?.serviceId || 0;
+    const answers = diagnosis?.clarifiedDetails || [];
+    const caseType = req.query.caseType || inferCaseType(answers, foundRequest.requestText, serviceId);
+
+    const checklist = await getVerifiedChecklist(serviceId, caseType, language);
+    return res.json({ checklist });
+  } catch (err) {
+    return next(err);
+  }
+}
+
 module.exports = {
   createRequest,
   submitFollowUp,
   listMyRequests,
+  getRequestChecklist,
 };
