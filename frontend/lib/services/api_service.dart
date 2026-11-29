@@ -108,6 +108,18 @@ class ApiService {
             }),
           ));
 
+  // FR6: Submit Follow-Up Answers to Refine Guidance
+  Future<Map<String, dynamic>> submitFollowUpAnswer(
+    String token,
+    dynamic requestId,
+    dynamic answers,
+  ) =>
+      _send(() => http.post(
+            _u('/requests/$requestId/follow-up'),
+            headers: {..._json, 'Authorization': 'Bearer $token'},
+            body: jsonEncode({'answers': answers}),
+          ));
+
   Future<List<Map<String, dynamic>>> getMyServiceRequests(String token) async {
     final res = await _send(() => http.get(
           _u('/requests/my'),
@@ -116,8 +128,46 @@ class ApiService {
     return (res['requests'] as List? ?? []).map((e) => Map<String, dynamic>.from(e)).toList();
   }
 
+  // FR7: Fetch verified document, fee, and office checklist for a request
+  Future<Map<String, dynamic>> getRequestChecklist(
+    String token,
+    dynamic requestId, {
+    String? language,
+    String? caseType,
+  }) =>
+      _send(() => http.get(
+            _u('/requests/$requestId/checklist').replace(queryParameters: {
+              if (language != null) 'lang': language,
+              if (caseType != null) 'caseType': caseType,
+            }),
+            headers: {'Authorization': 'Bearer $token'},
+          ));
+
   Future<void> deleteAccount(String token) async {
     await _send(() => http.delete(_u('/auth/me'), headers: {'Authorization': 'Bearer $token'}));
+  }
+
+  // FR8-FR10: Verified Knowledge Base Q&A
+  Future<Map<String, dynamic>> askVerifiedQuestion(
+    String token,
+    String question, {
+    String? language,
+  }) =>
+      _send(() => http.post(
+            _u('/qa/ask'),
+            headers: {..._json, 'Authorization': 'Bearer $token'},
+            body: jsonEncode({
+              'question': question,
+              if (language != null) 'language': language,
+            }),
+          ));
+
+  Future<List<Map<String, dynamic>>> getQaHistory(String token) async {
+    final res = await _send(() => http.get(
+          _u('/qa/history'),
+          headers: {'Authorization': 'Bearer $token'},
+        ));
+    return (res['history'] as List? ?? []).map((e) => Map<String, dynamic>.from(e)).toList();
   }
 
   // FR11-FR15: Document Upload, S3 Presigned URLs, OCR & Readiness

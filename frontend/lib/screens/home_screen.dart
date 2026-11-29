@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
+import 'ask_question_screen.dart';
 import 'catalog_screen.dart';
 import 'request_input_screen.dart';
 
@@ -46,6 +47,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     const pages = [
       RequestInputScreen(),
+      AskQuestionScreen(),
       CatalogScreen(),
     ];
 
@@ -112,6 +114,11 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: const Icon(Icons.support_agent_outlined),
             selectedIcon: const Icon(Icons.support_agent, color: Color(0xFF006A4E)),
             label: s.tabRequest,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.verified_user_outlined),
+            selectedIcon: const Icon(Icons.verified_user, color: Color(0xFF006A4E)),
+            label: s.tabAskQa,
           ),
           NavigationDestination(
             icon: const Icon(Icons.grid_view_outlined),
