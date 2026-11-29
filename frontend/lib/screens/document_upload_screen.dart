@@ -660,13 +660,17 @@ class _DocumentUploadScreenState extends State<DocumentUploadScreen> {
     final confRaw = ocr['confidence'];
     final confPct = confRaw is num ? '${(confRaw * 100).round()}%' : null;
 
-    final nameEn = ocr['fullNameEn']?.toString() ?? ocr['fullName']?.toString();
+    final nameEn = ocr['fullNameEn']?.toString();
     final nameBn = ocr['fullNameBn']?.toString();
+    final fallbackName = ocr['fullName']?.toString();
     final dob = ocr['dateOfBirth']?.toString();
     final docNo = ocr['documentNumber']?.toString();
     final father = ocr['fatherName']?.toString();
     final mother = ocr['motherName']?.toString();
     final address = ocr['address']?.toString();
+    final bloodGroup = ocr['bloodGroup']?.toString();
+    final issueDate = ocr['issueDate']?.toString();
+    final expiryDate = ocr['expiryDate']?.toString();
     final rawText = ocr['rawText']?.toString() ?? '';
     final isReadable = ocr['isReadable'] != false;
 
@@ -676,6 +680,12 @@ class _DocumentUploadScreenState extends State<DocumentUploadScreen> {
     }
     if (nameBn != null && nameBn.isNotEmpty && nameBn != nameEn) {
       rows.add(MapEntry(isBn ? 'নাম (BN)' : 'Name (BN)', nameBn));
+    }
+    if ((nameEn == null || nameEn.isEmpty) &&
+        (nameBn == null || nameBn.isEmpty) &&
+        fallbackName != null &&
+        fallbackName.isNotEmpty) {
+      rows.add(MapEntry(isBn ? 'নাম' : 'Name', fallbackName));
     }
     if (dob != null && dob.isNotEmpty) {
       rows.add(MapEntry(isBn ? 'জন্ম তারিখ' : 'Date of Birth', dob));
@@ -691,6 +701,15 @@ class _DocumentUploadScreenState extends State<DocumentUploadScreen> {
     }
     if (address != null && address.isNotEmpty) {
       rows.add(MapEntry(isBn ? 'ঠিকানা' : 'Address', address));
+    }
+    if (bloodGroup != null && bloodGroup.isNotEmpty) {
+      rows.add(MapEntry(isBn ? 'রক্তের গ্রুপ' : 'Blood Group', bloodGroup));
+    }
+    if (issueDate != null && issueDate.isNotEmpty) {
+      rows.add(MapEntry(isBn ? 'ইস্যু তারিখ' : 'Issue Date', issueDate));
+    }
+    if (expiryDate != null && expiryDate.isNotEmpty) {
+      rows.add(MapEntry(isBn ? 'মেয়াদ শেষ' : 'Expiry Date', expiryDate));
     }
 
     return Container(
