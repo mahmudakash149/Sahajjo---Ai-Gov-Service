@@ -76,11 +76,36 @@ test('computeReadiness flags unreadable text-bearing docs but allows PHOTO', () 
   assert.equal(computeReadability({ ocrEngine: 'unavailable', rawText: '' }, 'PHOTO'), true);
 });
 
-test('parseBasicFieldsFromText extracts name, DOB (ignoring Issue Date), and 10/17-digit ID', () => {
+test('parseBasicFieldsFromText extracts bilingual names, father/mother, DOB (ignoring Issue Date), and ID', () => {
   const fields = parseBasicFieldsFromText(
-    'Government of Bangladesh\nDate of Issue: 15-02-2021\nName: Md. Akash Mahmud\nDate of Birth: 1998-05-12\nNID No: 1234567890'
+    'Government of Bangladesh\nনাম: মাহমুদ আকাশ\nName:\nMahmud Akash\nপিতা: আব্দুল করিম\nMother: রোকসানা বেগম\nDate of Issue: 15-02-2021\nDate of Bith: 01 Jan 2001\nNID No: 19981012012345678'
   );
-  assert.equal(fields.fullName, 'Md. Akash Mahmud');
-  assert.equal(fields.dateOfBirth, '1998-05-12');
-  assert.equal(fields.documentNumber, '1234567890');
+  assert.equal(fields.fullNameEn, 'Mahmud Akash');
+  assert.equal(fields.fullNameBn, 'মাহমুদ আকাশ');
+  assert.equal(fields.fatherName, 'আব্দুল করিম');
+  assert.equal(fields.motherName, 'রোকসানা বেগম');
+  assert.equal(fields.dateOfBirth, '01 Jan 2001');
+  assert.equal(fields.documentNumber, '19981012012345678');
+});
+
+test('parseBasicFieldsFromText extracts Bangla Birth Certificate fields even without colons', () => {
+  const fields = parseBasicFieldsFromText(
+    'গণপ্রজাতন্ত্রী বাংলাদেশ সরকার\nজন্ম নিবন্ধন সনদ\nনিবন্ধন নং: 202101234567\nনাম মাহমুদ আকাশ\nজন্ম তারিখ 01-01-2001\nপিতার নাম আব্দুল করিম\nমাতার নাম রোকসানা বেগম\nজারি তারিখ: 15-02-2021'
+  );
+  assert.equal(fields.fullNameBn, 'মাহমুদ আকাশ');
+  assert.equal(fields.fatherName, 'আব্দুল করিম');
+  assert.equal(fields.motherName, 'রোকসানা বেগম');
+  assert.equal(fields.dateOfBirth, '01-01-2001');
+  assert.equal(fields.documentNumber, '202101234567');
+});
+
+test('parseBasicFieldsFromText handles leading OCR bullet/dash before Bangla name and extracts blood group, issue/expiry dates', () => {
+  const fields = parseBasicFieldsFromText(
+    'Driving Licence\nbd লাইসেন্দ নং : DL-1234567890\n- নাম : মাহমুদ আকাশ\nসাল জন্ম তারিখ : 01-01-2001\n- রকভেজর গ্রল্প : B+\n% ইস্যু তারিখ : 10-03-2023\nমেয়াদ শেষ : 09-03-2033'
+  );
+  assert.equal(fields.fullNameBn, 'মাহমুদ আকাশ');
+  assert.equal(fields.dateOfBirth, '01-01-2001');
+  assert.equal(fields.bloodGroup, 'B+');
+  assert.equal(fields.issueDate, '10-03-2023');
+  assert.equal(fields.expiryDate, '09-03-2033');
 });

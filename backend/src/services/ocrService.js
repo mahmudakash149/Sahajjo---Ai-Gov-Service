@@ -54,6 +54,9 @@ async function extractDocumentFields(buffer, mimeType, docType = 'OTHER', langua
     rawText: '',
     confidence: 0,
     ocrEngine: 'unavailable',
+    bloodGroup: null,
+    issueDate: null,
+    expiryDate: null,
   };
   return { ...unavailable, isReadable: computeReadability(unavailable, docType) };
 }
@@ -86,6 +89,9 @@ Respond ONLY with valid JSON:
   "fatherName": "string or null",
   "motherName": "string or null",
   "address": "string or null",
+  "bloodGroup": "string or null",
+  "issueDate": "YYYY-MM-DD or null",
+  "expiryDate": "YYYY-MM-DD or null",
   "rawText": "short summary of extracted text",
   "confidence": 0.92
 }`;
@@ -140,6 +146,9 @@ Respond ONLY with valid JSON:
       fatherName: parsed.fatherName || null,
       motherName: parsed.motherName || null,
       address: parsed.address || null,
+      bloodGroup: parsed.bloodGroup || null,
+      issueDate: parsed.issueDate || null,
+      expiryDate: parsed.expiryDate || null,
       rawText: parsed.rawText || '',
       confidence: typeof parsed.confidence === 'number' ? parsed.confidence : 0.88,
       ocrEngine: 'gemini-vision',
@@ -150,14 +159,41 @@ Respond ONLY with valid JSON:
   }
 }
 
+async function preprocessImageForOcr(buffer) {
+  try {
+    const sharp = require('sharp');
+    const image = sharp(buffer).rotate();
+    const meta = await image.metadata();
+    const targetWidth = meta.width && meta.width < 1800
+      ? Math.min(meta.width * 2, 2600)
+      : meta.width;
+
+    let pipeline = image;
+    if (targetWidth && meta.width && targetWidth > meta.width) {
+      pipeline = pipeline.resize({ width: targetWidth, kernel: sharp.kernel.lanczos3 });
+    }
+
+    return await pipeline
+      .grayscale()
+      .normalize()
+      .sharpen()
+      .png()
+      .toBuffer();
+  } catch (err) {
+    console.warn('[OCR Preprocess Warning]', err.message);
+    return buffer;
+  }
+}
+
 async function extractWithTesseract(buffer) {
   try {
     const Tesseract = require('tesseract.js');
+    const processedBuffer = await preprocessImageForOcr(buffer);
     let result;
     try {
-      result = await Tesseract.recognize(buffer, 'eng+ben');
+      result = await Tesseract.recognize(processedBuffer, 'eng+ben');
     } catch (_langErr) {
-      result = await Tesseract.recognize(buffer, 'eng');
+      result = await Tesseract.recognize(processedBuffer, 'eng');
     }
     const text = (result && result.data && result.data.text ? result.data.text : '').trim();
     const parsed = parseBasicFieldsFromText(text);
@@ -191,22 +227,48 @@ function parseBasicFieldsFromText(text) {
       fatherName: null,
       motherName: null,
       address: null,
+      bloodGroup: null,
+      issueDate: null,
+      expiryDate: null,
     };
   }
 
   const normalizedText = normalizeBanglaDigits(text);
-  const nameMatch = normalizedText.match(/(?:Name|নাম)\s*[:\-]\s*([A-Za-z. \u0980-\u09FF]{3,60})/i);
 
-  // Prefer explicit Date of Birth lines and avoid Issue / Registration / Expiry dates
+  // Extract English Name (handles "Name: Mahmud Akash", "- Name: ...", or "Name:\nMahmud Akash")
+  const enNameMatch = normalizedText.match(
+    /(?:^|\n)\s*[-•*.:]*\s*(?:Applicant(?:'s)?\s*)?Name\s*[:\-]?\s*(?:\r?\n\s*)?([A-Za-z. ]{3,60})/i
+  );
+  // Extract Bangla Name (handles "নাম: মাহমুদ আকাশ", "নাম মাহমুদ আকাশ", or "- নাম : মাহমুদ আকাশ")
+  const bnNameMatch = normalizedText.match(
+    /(?:^|\n)\s*[-•*.:]*\s*নাম\s*[:\-]?\s*(?:\r?\n\s*)?([\u0980-\u09FF. ]{2,60})/
+  );
+
+  const fullNameEn = enNameMatch ? enNameMatch[1].trim() : null;
+  const fullNameBn = bnNameMatch ? bnNameMatch[1].trim() : null;
+  const fullName = fullNameEn || fullNameBn || null;
+
+  // Extract Father's Name & Mother's Name (Bangla or English, with or without colon, same line or next line)
+  const fatherMatch = normalizedText.match(
+    /(?:^|\n)\s*[-•*.:]*\s*(?:Father(?:'s)?\s*Name|Father|পিতার\s*নাম|পিতা)\s*[:\-]?\s*(?:\r?\n\s*)?([A-Za-z.\u0980-\u09FF ]{2,60})/i
+  );
+  const motherMatch = normalizedText.match(
+    /(?:^|\n)\s*[-•*.:]*\s*(?:Mother(?:'s)?\s*Name|Mother|মাতার\s*নাম|মাতা)\s*[:\-]?\s*(?:\r?\n\s*)?([A-Za-z.\u0980-\u09FF ]{2,60})/i
+  );
+  const addressMatch = normalizedText.match(
+    /(?:^|\n)\s*[-•*.:]*\s*(?:Address|ঠিকানা)\s*[:\-]?\s*(?:\r?\n\s*)?([A-Za-z0-9,.\-\u0980-\u09FF ]{4,100})/i
+  );
+
+  // Prefer explicit Date of Birth lines (tolerate minor OCR typos like "Date of Bith") and avoid Issue/Registration/Expiry dates
   const dobLineMatch = normalizedText.match(
-    /(?:Date\s*of\s*Birth|DOB|Birth\s*Date|জন্ম\s*তারিখ)[^\n\r]{0,30}?(\d{4}-\d{2}-\d{2}|\d{2}[\/\-]\d{2}[\/\-]\d{4}|\d{2}\s+[A-Za-z]{3,9}\s+\d{4})/i
+    /(?:Date\s*of\s*Bir?th|DOB|Birth\s*Date|জন্ম\s*তারিখ)\s*[:\-]?[^\n\r]{0,30}?(\d{4}-\d{2}-\d{2}|\d{2}[\/\-]\d{2}[\/\-]\d{4}|\d{2}\s+[A-Za-z]{3,9}\s+\d{4})/i
   );
 
   let dob = dobLineMatch ? dobLineMatch[1].trim() : null;
   if (!dob) {
     const lines = normalizedText.split(/\r?\n/);
     for (const line of lines) {
-      if (/(?:issue|registration|expiry|valid|প্রদান|নিবন্ধন|মেয়াদ)/i.test(line)) {
+      if (/(?:issue|registration|expiry|valid|প্রদান|নিবন্ধন|জারি|মেয়াদ)/i.test(line)) {
         continue;
       }
       const m = line.match(/(\d{4}-\d{2}-\d{2}|\d{2}[\/\-]\d{2}[\/\-]\d{4}|\d{2}\s+[A-Za-z]{3,9}\s+\d{4})/);
@@ -217,19 +279,33 @@ function parseBasicFieldsFromText(text) {
     }
   }
 
-  const idMatch = normalizedText.match(/\b(\d{10}|\d{13}|\d{17})\b/);
-  const extractedName = nameMatch ? nameMatch[1].trim() : null;
-  const isBangla = extractedName ? /[\u0980-\u09FF]/.test(extractedName) : false;
+  const labeledIdMatch = normalizedText.match(
+    /(?:NID\s*No|Birth\s*Registration\s*No|Registration\s*No|Passport\s*No|Licen[cs]e\s*No|নিবন্ধন\s*নং|লাইসেন্স\s*নং|পরিচয়পত্র\s*নং)\s*[:\-]?\s*([A-Z0-9\-]{6,20})/i
+  );
+  const idMatch = labeledIdMatch || normalizedText.match(/\b(\d{10}|\d{12}|\d{13}|\d{17})\b/);
+
+  const bloodMatch = normalizedText.match(
+    /(?:Blood\s*Group|রক্তের\s*গ্রুপ|রক[^\n\r:]{0,18})\s*[:\-]\s*((?:AB|A|B|O)\s*[+-])/i
+  );
+  const issueMatch = normalizedText.match(
+    /(?:Date\s*of\s*Issue|Issue\s*Date|ইস্যু\s*তারিখ|জারি\s*তারিখ|প্রদানের\s*তারিখ)\s*[:\-]?[^\n\r]{0,20}?(\d{4}-\d{2}-\d{2}|\d{2}[\/\-]\d{2}[\/\-]\d{4}|\d{2}\s+[A-Za-z]{3,9}\s+\d{4})/i
+  );
+  const expiryMatch = normalizedText.match(
+    /(?:Date\s*of\s*Expiry|Expiry\s*Date|Valid\s*(?:Till|Until)|মেয়াদ\s*শেষ|মেয়াদ)\s*[:\-]?[^\n\r]{0,20}?(\d{4}-\d{2}-\d{2}|\d{2}[\/\-]\d{2}[\/\-]\d{4}|\d{2}\s+[A-Za-z]{3,9}\s+\d{4})/i
+  );
 
   return {
-    fullName: extractedName,
-    fullNameEn: extractedName && !isBangla ? extractedName : null,
-    fullNameBn: extractedName && isBangla ? extractedName : null,
+    fullName,
+    fullNameEn,
+    fullNameBn,
     dateOfBirth: dob,
     documentNumber: idMatch ? idMatch[1].trim() : null,
-    fatherName: null,
-    motherName: null,
-    address: null,
+    fatherName: fatherMatch ? fatherMatch[1].trim() : null,
+    motherName: motherMatch ? motherMatch[1].trim() : null,
+    address: addressMatch ? addressMatch[1].trim() : null,
+    bloodGroup: bloodMatch ? bloodMatch[1].replace(/\s+/g, '').toUpperCase() : null,
+    issueDate: issueMatch ? issueMatch[1].trim() : null,
+    expiryDate: expiryMatch ? expiryMatch[1].trim() : null,
   };
 }
 
