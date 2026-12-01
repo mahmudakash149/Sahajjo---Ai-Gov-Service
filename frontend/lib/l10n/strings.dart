@@ -181,4 +181,7 @@ class S {
   String get noDocsUploaded => _t('এখনও কোনো নথি আপলোড করা হয়নি।', 'No documents uploaded yet.');
   String get checkReadinessBtn => _t('রেডিনেস রিপোর্ট তৈরি করুন', 'Generate Readiness Report');
   String get preliminaryDisclaimer => _t('সতর্কতা: এটি শুধুমাত্র একটি প্রাথমিক যাচাইকরণ এবং কোনো অফিশিয়াল সরকারি অনুমোদন নয়।', 'Disclaimer: This is a preliminary check only and not an official government approval.');
+  String get wrongAnswerBtn => _t('ভুল উত্তর?', 'Wrong answer?');
+  String get wrongAnswerThanks => _t('ধন্যবাদ! এডমিন যাচাইয়ের জন্য উত্তরটি সংরক্ষণ করা হয়েছে।', 'Thanks! Flagged for administrator review.');
+  String get browseCatalogBtn => _t('সার্ভিস ক্যাটালগ দেখুন', 'Browse Service Catalog');
 }

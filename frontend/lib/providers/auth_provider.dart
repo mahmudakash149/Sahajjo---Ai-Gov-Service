@@ -180,6 +180,22 @@ class AuthProvider extends ChangeNotifier {
     await _api.deleteDocument(_token!, docId);
   }
 
+  Future<Map<String, dynamic>> submitQaFeedback({
+    dynamic answerId,
+    required String question,
+    required String answer,
+    String? reason,
+  }) async {
+    if (_token == null) throw ApiException('Not authenticated');
+    return await _api.submitQaFeedback(
+      _token!,
+      answerId: answerId,
+      question: question,
+      answer: answer,
+      reason: reason,
+    );
+  }
+
   Future<Map<String, dynamic>> generateReadinessReport({
     required String requestId,
     required List<String> requiredDocuments,
