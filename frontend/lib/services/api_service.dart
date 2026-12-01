@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:async';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 import '../config.dart';
 
@@ -199,19 +200,22 @@ class ApiService {
     required String mimeType,
     String? language,
   }) =>
-      _send(() => http.post(
-            _u('/documents/confirm'),
-            headers: {..._json, 'Authorization': 'Bearer $token'},
-            body: jsonEncode({
-              'requestId': requestId,
-              'docType': docType,
-              'objectKey': objectKey,
-              'fileName': fileName,
-              'fileSize': fileSize,
-              'mimeType': mimeType,
-              if (language != null) 'language': language,
-            }),
-          ));
+      _send(
+        () => http.post(
+          _u('/documents/confirm'),
+          headers: {..._json, 'Authorization': 'Bearer $token'},
+          body: jsonEncode({
+            'requestId': requestId,
+            'docType': docType,
+            'objectKey': objectKey,
+            'fileName': fileName,
+            'fileSize': fileSize,
+            'mimeType': mimeType,
+            if (language != null) 'language': language,
+          }),
+        ),
+        timeout: const Duration(seconds: 90),
+      );
 
   Future<Map<String, dynamic>> uploadDocumentMultipart(
     String token, {
@@ -231,7 +235,7 @@ class ApiService {
       if (language != null) req.fields['language'] = language;
       req.files.add(http.MultipartFile.fromBytes('file', bytes, filename: fileName));
 
-      final streamed = await req.send().timeout(const Duration(seconds: 45));
+      final streamed = await req.send().timeout(const Duration(seconds: 90));
       final res = await http.Response.fromStream(streamed);
       final body = res.body.isEmpty ? <String, dynamic>{} : jsonDecode(res.body) as Map<String, dynamic>;
       if (res.statusCode >= 200 && res.statusCode < 300) return body;
@@ -244,7 +248,7 @@ class ApiService {
     }
   }
 
-  /// Uploads via S3 presigned URL first; falls back to backend multipart upload if direct S3 PUT fails.
+  /// Uploads via S3 presigned URL on mobile/desktop; uses backend multipart S3 upload on Web (avoids SeaweedFS CORS).
   Future<Map<String, dynamic>> uploadDocument(
     String token, {
     required String requestId,
@@ -254,39 +258,46 @@ class ApiService {
     required String mimeType,
     String? language,
   }) async {
-    try {
-      final presign = await presignDocumentUpload(
-        token,
-        requestId: requestId,
-        docType: docType,
-        fileName: fileName,
-        mimeType: mimeType,
-      );
-      final uploadUrl = presign['uploadUrl']?.toString() ?? '';
-      final objectKey = presign['objectKey']?.toString() ?? '';
-      if (uploadUrl.isNotEmpty && objectKey.isNotEmpty) {
-        final s3Res = await http
-            .put(
-              Uri.parse(uploadUrl),
-              headers: {'Content-Type': mimeType},
-              body: bytes,
-            )
-            .timeout(const Duration(seconds: 30));
-        if (s3Res.statusCode >= 200 && s3Res.statusCode < 300) {
-          return confirmDocumentUpload(
-            token,
-            requestId: requestId,
-            docType: docType,
-            objectKey: objectKey,
-            fileName: fileName,
-            fileSize: bytes.length,
-            mimeType: mimeType,
-            language: language,
-          );
+    if (!kIsWeb) {
+      String? objectKey;
+      try {
+        final presign = await presignDocumentUpload(
+          token,
+          requestId: requestId,
+          docType: docType,
+          fileName: fileName,
+          mimeType: mimeType,
+        );
+        final uploadUrl = presign['uploadUrl']?.toString() ?? '';
+        final key = presign['objectKey']?.toString() ?? '';
+        if (uploadUrl.isNotEmpty && key.isNotEmpty) {
+          final s3Res = await http
+              .put(
+                Uri.parse(uploadUrl),
+                headers: {'Content-Type': mimeType},
+                body: bytes,
+              )
+              .timeout(const Duration(seconds: 30));
+          if (s3Res.statusCode >= 200 && s3Res.statusCode < 300) {
+            objectKey = key;
+          }
         }
+      } catch (_) {
+        // Fall back to backend multipart S3 upload if presign or direct S3 PUT failed
       }
-    } catch (_) {
-      // Fall back to backend multipart S3 upload
+
+      if (objectKey != null) {
+        return confirmDocumentUpload(
+          token,
+          requestId: requestId,
+          docType: docType,
+          objectKey: objectKey,
+          fileName: fileName,
+          fileSize: bytes.length,
+          mimeType: mimeType,
+          language: language,
+        );
+      }
     }
 
     return uploadDocumentMultipart(
@@ -328,6 +339,7 @@ class ApiService {
         ));
   }
 
+  
   Future<Map<String, dynamic>> submitQaFeedback(
     String token, {
     dynamic answerId,
@@ -347,10 +359,12 @@ class ApiService {
         ));
     return Map<String, dynamic>.from(res['feedback'] ?? {});
   }
-
-  Future<Map<String, dynamic>> _send(Future<http.Response> Function() call) async {
+  Future<Map<String, dynamic>> _send(
+    Future<http.Response> Function() call, {
+    Duration timeout = _timeout,
+  }) async {
     try {
-      final res = await call().timeout(_timeout);
+      final res = await call().timeout(timeout);
       final body = res.body.isEmpty ? <String, dynamic>{} : jsonDecode(res.body) as Map<String, dynamic>;
       if (res.statusCode >= 200 && res.statusCode < 300) return body;
       final errs = <String, String>{};
