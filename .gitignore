@@ -6,3 +6,7 @@ build/
 storage/weed.exe
 storage/data/
 backend/database/documents_store.json
+.venv/
+__pycache__/
+*.pyc
+.vscode/

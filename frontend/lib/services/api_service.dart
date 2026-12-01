@@ -328,6 +328,26 @@ class ApiService {
         ));
   }
 
+  Future<Map<String, dynamic>> submitQaFeedback(
+    String token, {
+    dynamic answerId,
+    required String question,
+    required String answer,
+    String? reason,
+  }) async {
+    final res = await _send(() => http.post(
+          _u('/qa/feedback'),
+          headers: {..._json, 'Authorization': 'Bearer $token'},
+          body: jsonEncode({
+            'answerId': answerId,
+            'question': question,
+            'answer': answer,
+            'reason': reason,
+          }),
+        ));
+    return Map<String, dynamic>.from(res['feedback'] ?? {});
+  }
+
   Future<Map<String, dynamic>> _send(Future<http.Response> Function() call) async {
     try {
       final res = await call().timeout(_timeout);

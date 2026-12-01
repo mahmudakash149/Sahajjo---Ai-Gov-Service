@@ -45,10 +45,12 @@ class _HomeScreenState extends State<HomeScreen> {
     final s = auth.s;
     final name = auth.user?['fullName'] ?? '';
 
-    const pages = [
-      RequestInputScreen(),
-      AskQuestionScreen(),
-      CatalogScreen(),
+    final pages = [
+      const RequestInputScreen(),
+      AskQuestionScreen(
+        onOpenCatalog: () => setState(() => _currentIndex = 2),
+      ),
+      const CatalogScreen(),
     ];
 
     return Scaffold(
