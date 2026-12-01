@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { evaluateReadiness } = require('../src/services/readinessService');
-const { parseBasicFieldsFromText, computeReadability } = require('../src/services/ocrService');
+const { parseBasicFieldsFromText, computeReadability, cleanOcrText } = require('../src/services/ocrService');
 
 test('evaluateReadiness detects missing documents and name mismatches (FR13-FR15)', () => {
   const report = evaluateReadiness({
@@ -108,4 +108,100 @@ test('parseBasicFieldsFromText handles leading OCR bullet/dash before Bangla nam
   assert.equal(fields.bloodGroup, 'B+');
   assert.equal(fields.issueDate, '10-03-2023');
   assert.equal(fields.expiryDate, '09-03-2033');
+});
+
+test('cleanOcrText strips logo/photo symbol noise and parseBasicFieldsFromText extracts card name/ID/dates', () => {
+  const cleaned = cleanOcrText(': _-\n| :\nwe = উল MITHILA MAHBUB BUSHRA |\n- . No : 252-59-048 -- pe\n" পা | 01-May-2025 -cate\nE> 30-Apr-2029');
+  assert.equal(cleaned.includes(': _-'), false);
+  const fields = parseBasicFieldsFromText(cleaned);
+  assert.equal(fields.fullNameEn, 'MITHILA MAHBUB BUSHRA');
+  assert.equal(fields.documentNumber, '252-59-048');
+  assert.equal(fields.issueDate, '01-May-2025');
+  assert.equal(fields.expiryDate, '30-Apr-2029');
+});
+
+test('parseBasicFieldsFromText extracts e-Passport, e-TIN, Trade License, and unreadable check', () => {
+  const passport = parseBasicFieldsFromText(
+    "PEOPLE'S REPUBLIC OF BANGLADESH\nt / Passport No.\nA12345678\nBGD\n/Name\nMAHMUD AKASH\ne arfire/ Date of Birth\n01 JAN 2001\nofe arfare / Date of lssue\nCoqua\n01 JAN 2022\ncwem m / Date of Expiry\n31 DEC 2031"
+  );
+  assert.equal(passport.documentNumber, 'A12345678');
+  assert.equal(passport.fullNameEn, 'MAHMUD AKASH');
+  assert.equal(passport.dateOfBirth, '01 JAN 2001');
+  assert.equal(passport.issueDate, '01 JAN 2022');
+  assert.equal(passport.expiryDate, '31 DEC 2031');
+
+  const tin = parseBasicFieldsFromText('National Board of Revenue\ne-TIN Certificate\nTIN: 123456789012\nName: Mahmud Akash\nAddress: Mirpur-10, Dhaka');
+  assert.equal(tin.documentNumber, '123456789012');
+  assert.equal(tin.fullNameEn, 'Mahmud Akash');
+  assert.equal(tin.address, 'Mirpur-10, Dhaka');
+
+  const trade = parseBasicFieldsFromText('Dhaka North City Corporation\nTrade License No: TRAD-2026-00912\nName: Akash Enterprise\nIssue Date: 01-07-2026\nExpiry Date: 30-06-2027');
+  assert.equal(trade.documentNumber, 'TRAD-2026-00912');
+  assert.equal(trade.issueDate, '01-07-2026');
+  assert.equal(trade.expiryDate, '30-06-2027');
+
+  assert.equal(computeReadability({ ocrEngine: 'tesseract', confidence: 0.34, fullName: 'ACR UNA', rawText: 'noise' }, 'OTHER'), false);
+});
+
+test('parseBasicFieldsFromText extracts BRTA e-Driving License fields from PaddleOCR', () => {
+  const fields = parseBasicFieldsFromText(
+    'Professional E-Driving License\n/Name\nSHAHADAT HOSSAIN\nws wifat / Dato of Birth\n03-JUN-2002\n/ Blood Group\nO(+)VE\nPret// Pather/Husband\nNURUL ISLAM\nc / Validity\n13-MAY-2025\n12-MAY-2030\ncrvic / Rf. No.\ndua /Issuing Authority\nCM025040P178\nCHATTOGRAM METRO-2, BRTA'
+  );
+  assert.equal(fields.fullNameEn, 'SHAHADAT HOSSAIN');
+  assert.equal(fields.dateOfBirth, '03-JUN-2002');
+  assert.equal(fields.bloodGroup, 'O+');
+  assert.equal(fields.fatherName, 'NURUL ISLAM');
+  assert.equal(fields.documentNumber, 'CM025040P178');
+  assert.equal(fields.issueDate, '13-MAY-2025');
+  assert.equal(fields.expiryDate, '12-MAY-2030');
+});
+
+test('parseBasicFieldsFromText extracts all PaddleOCR student ID fields', () => {
+  const fields = parseBasicFieldsFromText(
+    'Daffodil\nInternational\nUniversity\nMITHILA MAHBUB BUSHRA\nBGEB\nID:02425203051048\nReg.No:252-59-048\n01882474780\nIssue On\n01-May-2025\nA+\nExpire On\n30-Apr-2029\nRegistrar'
+  );
+  assert.equal(fields.fullNameEn, 'MITHILA MAHBUB BUSHRA');
+  assert.equal(fields.department, 'BGEB');
+  assert.equal(fields.documentNumber, '02425203051048');
+  assert.equal(fields.registrationNumber, '252-59-048');
+  assert.equal(fields.phone, '01882474780');
+  assert.equal(fields.bloodGroup, 'A+');
+  assert.equal(fields.issueDate, '01-May-2025');
+  assert.equal(fields.expiryDate, '30-Apr-2029');
+});
+
+test('parseBasicFieldsFromText extracts e-Passport, e-TIN, Trade License, and unreadable check', () => {
+  const passport = parseBasicFieldsFromText(
+    "PEOPLE'S REPUBLIC OF BANGLADESH\nt / Passport No.\nA12345678\nBGD\n/Name\nMAHMUD AKASH\ne arfire/ Date of Birth\n01 JAN 2001\nofe arfare / Date of lssue\nCoqua\n01 JAN 2022\ncwem m / Date of Expiry\n31 DEC 2031"
+  );
+  assert.equal(passport.documentNumber, 'A12345678');
+  assert.equal(passport.fullNameEn, 'MAHMUD AKASH');
+  assert.equal(passport.dateOfBirth, '01 JAN 2001');
+  assert.equal(passport.issueDate, '01 JAN 2022');
+  assert.equal(passport.expiryDate, '31 DEC 2031');
+
+  const tin = parseBasicFieldsFromText('National Board of Revenue\ne-TIN Certificate\nTIN: 123456789012\nName: Mahmud Akash\nAddress: Mirpur-10, Dhaka');
+  assert.equal(tin.documentNumber, '123456789012');
+  assert.equal(tin.fullNameEn, 'Mahmud Akash');
+  assert.equal(tin.address, 'Mirpur-10, Dhaka');
+
+  const trade = parseBasicFieldsFromText('Dhaka North City Corporation\nTrade License No: TRAD-2026-00912\nName: Akash Enterprise\nIssue Date: 01-07-2026\nExpiry Date: 30-06-2027');
+  assert.equal(trade.documentNumber, 'TRAD-2026-00912');
+  assert.equal(trade.issueDate, '01-07-2026');
+  assert.equal(trade.expiryDate, '30-06-2027');
+
+  assert.equal(computeReadability({ ocrEngine: 'tesseract', confidence: 0.34, fullName: 'ACR UNA', rawText: 'noise' }, 'OTHER'), false);
+});
+
+test('parseBasicFieldsFromText extracts BRTA e-Driving License fields from PaddleOCR', () => {
+  const fields = parseBasicFieldsFromText(
+    'Professional E-Driving License\n/Name\nSHAHADAT HOSSAIN\nws wifat / Dato of Birth\n03-JUN-2002\n/ Blood Group\nO(+)VE\nPret// Pather/Husband\nNURUL ISLAM\nc / Validity\n13-MAY-2025\n12-MAY-2030\ncrvic / Rf. No.\ndua /Issuing Authority\nCM025040P178\nCHATTOGRAM METRO-2, BRTA'
+  );
+  assert.equal(fields.fullNameEn, 'SHAHADAT HOSSAIN');
+  assert.equal(fields.dateOfBirth, '03-JUN-2002');
+  assert.equal(fields.bloodGroup, 'O+');
+  assert.equal(fields.fatherName, 'NURUL ISLAM');
+  assert.equal(fields.documentNumber, 'CM025040P178');
+  assert.equal(fields.issueDate, '13-MAY-2025');
+  assert.equal(fields.expiryDate, '12-MAY-2030');
 });
