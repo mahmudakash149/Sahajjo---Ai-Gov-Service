@@ -612,7 +612,7 @@ class _DocumentUploadScreenState extends State<DocumentUploadScreen> {
                       ),
                       const SizedBox(height: 8),
                       // FR12: Detailed OCR Extracted Fields Card
-                      _buildOcrDetailsBox(ocr, isBn),
+                      _buildOcrDetailsBox(ocr, docType, isBn),
                     ],
                   ),
                 ),
@@ -655,7 +655,22 @@ class _DocumentUploadScreenState extends State<DocumentUploadScreen> {
     );
   }
 
-  Widget _buildOcrDetailsBox(Map<String, dynamic> ocr, bool isBn) {
+  String _docNumberLabel(String docType, bool isBn) {
+    switch (docType) {
+      case 'NID':
+        return isBn ? 'এনআইডি নম্বর' : 'NID No.';
+      case 'BIRTH_CERT':
+        return isBn ? 'নিবন্ধন নম্বর' : 'Birth Reg. No.';
+      case 'PASSPORT':
+        return isBn ? 'পাসপোর্ট নম্বর' : 'Passport No.';
+      case 'DRIVING_LICENSE':
+        return isBn ? 'লাইসেন্স নম্বর' : 'License No.';
+      default:
+        return isBn ? 'আইডি / নথি নম্বর' : 'ID / Document No.';
+    }
+  }
+
+  Widget _buildOcrDetailsBox(Map<String, dynamic> ocr, String docType, bool isBn) {
     final ocrEngine = ocr['ocrEngine']?.toString() ?? 'ocr';
     final confRaw = ocr['confidence'];
     final confPct = confRaw is num ? '${(confRaw * 100).round()}%' : null;
@@ -665,9 +680,12 @@ class _DocumentUploadScreenState extends State<DocumentUploadScreen> {
     final fallbackName = ocr['fullName']?.toString();
     final dob = ocr['dateOfBirth']?.toString();
     final docNo = ocr['documentNumber']?.toString();
+    final regNo = ocr['registrationNumber']?.toString();
     final father = ocr['fatherName']?.toString();
     final mother = ocr['motherName']?.toString();
     final address = ocr['address']?.toString();
+    final department = ocr['department']?.toString();
+    final phone = ocr['phone']?.toString();
     final bloodGroup = ocr['bloodGroup']?.toString();
     final issueDate = ocr['issueDate']?.toString();
     final expiryDate = ocr['expiryDate']?.toString();
@@ -691,7 +709,10 @@ class _DocumentUploadScreenState extends State<DocumentUploadScreen> {
       rows.add(MapEntry(isBn ? 'জন্ম তারিখ' : 'Date of Birth', dob));
     }
     if (docNo != null && docNo.isNotEmpty) {
-      rows.add(MapEntry(isBn ? 'ডকুমেন্ট নম্বর' : 'Document No.', docNo));
+      rows.add(MapEntry(_docNumberLabel(docType, isBn), docNo));
+    }
+    if (regNo != null && regNo.isNotEmpty && regNo != docNo) {
+      rows.add(MapEntry(isBn ? 'রেজিঃ নম্বর' : 'Reg. No.', regNo));
     }
     if (father != null && father.isNotEmpty) {
       rows.add(MapEntry(isBn ? 'পিতার নাম' : "Father's Name", father));
@@ -701,6 +722,12 @@ class _DocumentUploadScreenState extends State<DocumentUploadScreen> {
     }
     if (address != null && address.isNotEmpty) {
       rows.add(MapEntry(isBn ? 'ঠিকানা' : 'Address', address));
+    }
+    if (department != null && department.isNotEmpty) {
+      rows.add(MapEntry(isBn ? 'বিভাগ' : 'Department', department));
+    }
+    if (phone != null && phone.isNotEmpty) {
+      rows.add(MapEntry(isBn ? 'ফোন' : 'Phone', phone));
     }
     if (bloodGroup != null && bloodGroup.isNotEmpty) {
       rows.add(MapEntry(isBn ? 'রক্তের গ্রুপ' : 'Blood Group', bloodGroup));
