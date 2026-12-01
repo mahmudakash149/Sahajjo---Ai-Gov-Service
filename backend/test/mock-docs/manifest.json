@@ -1,0 +1,212 @@
+[
+  {
+    "file": "01_nid_clean.png",
+    "expectedName": "Md. Tariqul Islam",
+    "expectedDob": "14-08-1996",
+    "expectedDocNo": "19962610456789012",
+    "isBlurry": false
+  },
+  {
+    "file": "02_nid_tilted.png",
+    "expectedName": "Nusrat Jahan",
+    "expectedDob": "22-11-1999",
+    "expectedDocNo": "8251049382",
+    "isBlurry": false
+  },
+  {
+    "file": "03_nid_lowlight.png",
+    "expectedName": "Farhan Ahmed",
+    "expectedDob": "05-03-1994",
+    "expectedDocNo": "5541029384",
+    "isBlurry": false
+  },
+  {
+    "file": "04_nid_mismatch_sample.png",
+    "expectedName": "Tanvir Hasan",
+    "expectedDob": "10-01-1998",
+    "expectedDocNo": "7341928374",
+    "isBlurry": false
+  },
+  {
+    "file": "05_birth_cert_clean.png",
+    "expectedName": "Md. Tariqul Islam",
+    "expectedDob": "14-08-1996",
+    "expectedDocNo": "20012610456789012",
+    "isBlurry": false
+  },
+  {
+    "file": "06_birth_cert_adult.png",
+    "expectedName": "Nusrat Jahan",
+    "expectedDob": "22-11-1999",
+    "expectedDocNo": "19992610987654321",
+    "isBlurry": false
+  },
+  {
+    "file": "07_birth_cert_newborn.png",
+    "expectedName": "Ayaan Rahman",
+    "expectedDob": "18-09-2025",
+    "expectedDocNo": "20252610112233445",
+    "isBlurry": false
+  },
+  {
+    "file": "08_birth_cert_mismatch.png",
+    "expectedName": "Tanvir Hossain",
+    "expectedDob": "11-01-1998",
+    "expectedDocNo": "19982610556677889",
+    "isBlurry": false
+  },
+  {
+    "file": "09_passport_48p.png",
+    "expectedName": "MD TARIQUL ISLAM",
+    "expectedDob": "14 AUG 1996",
+    "expectedDocNo": "A04561234",
+    "isBlurry": false
+  },
+  {
+    "file": "10_passport_64p.png",
+    "expectedName": "NUSRAT JAHAN",
+    "expectedDob": "22 NOV 1999",
+    "expectedDocNo": "B09876543",
+    "isBlurry": false
+  },
+  {
+    "file": "11_passport_renewal.png",
+    "expectedName": "FARHAN AHMED",
+    "expectedDob": "05 MAR 1994",
+    "expectedDocNo": "EF1122334",
+    "isBlurry": false
+  },
+  {
+    "file": "12_passport_official.png",
+    "expectedName": "KAMRUL HASAN",
+    "expectedDob": "01 JAN 1990",
+    "expectedDocNo": "OC5544332",
+    "isBlurry": false
+  },
+  {
+    "file": "13_mutation_khatian.png",
+    "expectedName": "Md. Tariqul Islam",
+    "expectedDob": null,
+    "expectedDocNo": "4521098765",
+    "isBlurry": false
+  },
+  {
+    "file": "14_mutation_dalil.png",
+    "expectedName": "Nusrat Jahan",
+    "expectedDob": null,
+    "expectedDocNo": "2024998877",
+    "isBlurry": false
+  },
+  {
+    "file": "15_mutation_khajna.png",
+    "expectedName": "Farhan Ahmed",
+    "expectedDob": null,
+    "expectedDocNo": "3029485712",
+    "isBlurry": false
+  },
+  {
+    "file": "16_mutation_warishan.png",
+    "expectedName": "Kamrul Hasan",
+    "expectedDob": null,
+    "expectedDocNo": "202511223344",
+    "isBlurry": false
+  },
+  {
+    "file": "17_trade_dncc.png",
+    "expectedName": "Tariqul Enterprise",
+    "expectedDob": null,
+    "expectedDocNo": "TRAD-DNCC-004512",
+    "isBlurry": false
+  },
+  {
+    "file": "18_trade_dscc.png",
+    "expectedName": "Jahan Traders",
+    "expectedDob": null,
+    "expectedDocNo": "TRAD-DSCC-009821",
+    "isBlurry": false
+  },
+  {
+    "file": "19_trade_ccc.png",
+    "expectedName": "Ahmed Tech Solutions",
+    "expectedDob": null,
+    "expectedDocNo": "TRAD-CCC-007711",
+    "isBlurry": false
+  },
+  {
+    "file": "20_trade_renewal.png",
+    "expectedName": "Hasan Hardware",
+    "expectedDob": null,
+    "expectedDocNo": "TRAD-GCC-003344",
+    "isBlurry": false
+  },
+  {
+    "file": "21_death_bdris.png",
+    "expectedName": "Late Abdur Rahman",
+    "expectedDob": "01-01-1948",
+    "expectedDocNo": "20242610998877665",
+    "isBlurry": false
+  },
+  {
+    "file": "22_death_hospital.png",
+    "expectedName": "Late Amena Khatun",
+    "expectedDob": "12-04-1955",
+    "expectedDocNo": "20252610776655443",
+    "isBlurry": false
+  },
+  {
+    "file": "23_death_ward.png",
+    "expectedName": "Late Shamsul Haque",
+    "expectedDob": "05-06-1950",
+    "expectedDocNo": "20252610334455667",
+    "isBlurry": false
+  },
+  {
+    "file": "24_dl_smart.png",
+    "expectedName": "Md. Tariqul Islam",
+    "expectedDob": "14-08-1996",
+    "expectedDocNo": "DK025040P178",
+    "isBlurry": false
+  },
+  {
+    "file": "25_dl_nonprof.png",
+    "expectedName": "Nusrat Jahan",
+    "expectedDob": "22-11-1999",
+    "expectedDocNo": "DL-9988776655",
+    "isBlurry": false
+  },
+  {
+    "file": "26_dl_learner.png",
+    "expectedName": "Farhan Ahmed",
+    "expectedDob": "05-03-1994",
+    "expectedDocNo": "LR-1122334455",
+    "isBlurry": false
+  },
+  {
+    "file": "27_etin_clean.png",
+    "expectedName": "Md. Tariqul Islam",
+    "expectedDob": null,
+    "expectedDocNo": "456789012345",
+    "isBlurry": false
+  },
+  {
+    "file": "28_etin_tilted.png",
+    "expectedName": "Nusrat Jahan",
+    "expectedDob": null,
+    "expectedDocNo": "887766554433",
+    "isBlurry": false
+  },
+  {
+    "file": "29_blurry_nid.png",
+    "expectedName": null,
+    "expectedDob": null,
+    "expectedDocNo": null,
+    "isBlurry": true
+  },
+  {
+    "file": "30_blurry_birth.png",
+    "expectedName": null,
+    "expectedDob": null,
+    "expectedDocNo": null,
+    "isBlurry": true
+  }
+]
