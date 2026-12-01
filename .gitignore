@@ -9,3 +9,7 @@ backend/database/documents_store.json
 backend/python-ocr/.venv/
 backend/ben.traineddata
 backend/eng.traineddata
+.venv/
+__pycache__/
+*.pyc
+.vscode/

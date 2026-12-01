@@ -10,7 +10,9 @@ import '../services/api_service.dart';
 /// - FR9: Displays source name, clickable official link, and last verification date
 /// - FR10: Displays "Not Verified" without guessing when no matching record exists
 class AskQuestionScreen extends StatefulWidget {
-  const AskQuestionScreen({super.key});
+  const AskQuestionScreen({super.key, this.onOpenCatalog});
+
+  final VoidCallback? onOpenCatalog;
 
   @override
   State<AskQuestionScreen> createState() => _AskQuestionScreenState();
@@ -167,6 +169,22 @@ class _AskQuestionScreenState extends State<AskQuestionScreen> {
     );
   }
 
+  Future<void> _reportWrongAnswer(Map<String, dynamic> qa, S s) async {
+    final auth = context.read<AuthProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await auth.submitQaFeedback(
+        answerId: qa['id'],
+        question: qa['question']?.toString() ?? '',
+        answer: qa['answer']?.toString() ?? '',
+        reason: 'User flagged as wrong answer',
+      );
+      messenger.showSnackBar(SnackBar(content: Text(s.wrongAnswerThanks)));
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(s.networkError)));
+    }
+  }
+
   Widget _buildAnswerCard(Map<String, dynamic> qa, S s, {bool compact = false}) {
     final isVerified = qa['isVerified'] == true;
     final question = qa['question']?.toString() ?? '';
@@ -294,6 +312,42 @@ class _AskQuestionScreenState extends State<AskQuestionScreen> {
             Text(
               disclaimer,
               style: TextStyle(fontSize: 11, color: Colors.grey.shade600, fontStyle: FontStyle.italic),
+            ),
+          ],
+          if (!compact) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                if (!isVerified && widget.onOpenCatalog != null)
+                  OutlinedButton.icon(
+                    onPressed: widget.onOpenCatalog,
+                    icon: const Icon(Icons.grid_view_rounded, size: 15),
+                    label: Text(s.browseCatalogBtn, style: const TextStyle(fontSize: 12)),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFF006A4E),
+                      side: const BorderSide(color: Color(0xFF006A4E)),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                  ),
+                if (isVerified)
+                  TextButton.icon(
+                    onPressed: () => _reportWrongAnswer(qa, s),
+                    icon: Icon(Icons.flag_outlined, size: 14, color: Colors.grey.shade700),
+                    label: Text(
+                      s.wrongAnswerBtn,
+                      style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                    ),
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                  ),
+              ],
             ),
           ],
         ],

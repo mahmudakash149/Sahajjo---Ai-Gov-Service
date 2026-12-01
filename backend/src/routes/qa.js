@@ -14,5 +14,6 @@ const qaLimiter = rateLimit({
 // FR8-FR10: Verified Knowledge Base Q&A Routes
 router.post('/ask', requireAuth, qaLimiter, ctrl.askQuestion);
 router.get('/history', requireAuth, ctrl.getQaHistory);
+router.post('/feedback', requireAuth, ctrl.submitQaFeedback);
 
 module.exports = router;

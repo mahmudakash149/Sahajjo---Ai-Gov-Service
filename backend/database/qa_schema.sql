@@ -39,3 +39,16 @@ CREATE TABLE IF NOT EXISTS answer_sources (
   CONSTRAINT fk_as_answer FOREIGN KEY (answer_id) REFERENCES ai_answers (id) ON DELETE CASCADE,
   CONSTRAINT fk_as_record FOREIGN KEY (record_id) REFERENCES service_records (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS qa_feedback (
+  id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id     BIGINT UNSIGNED NOT NULL,
+  answer_id   BIGINT UNSIGNED NULL,
+  question    TEXT            NOT NULL,
+  answer      TEXT            NOT NULL,
+  reason      VARCHAR(500)    NULL,
+  status      ENUM('pending','reviewed') NOT NULL DEFAULT 'pending',
+  created_at  TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_qf_user (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
