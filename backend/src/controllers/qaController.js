@@ -2,7 +2,9 @@ const pool = require('../db');
 const { answerVerifiedQuestion } = require('../services/qaService');
 
 const inMemoryQaHistory = [];
+const inMemoryQaFeedback = [];
 let memoryQaId = 1;
+let memoryFeedbackId = 1;
 
 // FR8, FR9, FR10: POST /api/qa/ask
 async function askQuestion(req, res, next) {
@@ -47,6 +49,8 @@ async function askQuestion(req, res, next) {
       question: result.question,
       answer: result.answer,
       isVerified: result.isVerified,
+      retrievalMode: result.retrievalMode,
+      llmUsed: result.llmUsed,
       sources: result.sources,
       disclaimer: result.disclaimer,
       createdAt,
@@ -112,7 +116,49 @@ async function getQaHistory(req, res, next) {
   }
 }
 
+// SRS Sec 7.5.5: POST /api/qa/feedback ("Wrong answer?" flag for admin review)
+async function submitQaFeedback(req, res, next) {
+  try {
+    const userId = req.user.id;
+    const answerId = req.body.answerId ? Number(req.body.answerId) : null;
+    const question = typeof req.body.question === 'string' ? req.body.question.trim() : '';
+    const answer = typeof req.body.answer === 'string' ? req.body.answer.trim() : '';
+    const reason = typeof req.body.reason === 'string' ? req.body.reason.trim().slice(0, 500) : null;
+
+    if (!question || !answer) {
+      return res.status(400).json({ message: 'Question and answer are required' });
+    }
+
+    let feedbackId = memoryFeedbackId++;
+    try {
+      const [insertRes] = await pool.execute(
+        `INSERT INTO qa_feedback (user_id, answer_id, question, answer, reason)
+         VALUES (?, ?, ?, ?, ?)`,
+        [userId, answerId, question, answer, reason]
+      );
+      feedbackId = insertRes.insertId;
+    } catch (dbErr) {
+      console.warn('[QA Controller] DB unavailable, storing feedback in memory:', dbErr.message);
+    }
+
+    const feedback = {
+      id: feedbackId,
+      userId,
+      answerId,
+      question,
+      reason,
+      status: 'pending',
+      createdAt: new Date().toISOString(),
+    };
+    inMemoryQaFeedback.unshift(feedback);
+    return res.status(201).json({ feedback });
+  } catch (err) {
+    return next(err);
+  }
+}
+
 module.exports = {
   askQuestion,
   getQaHistory,
+  submitQaFeedback,
 };

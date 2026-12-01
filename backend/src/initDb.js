@@ -197,6 +197,21 @@ CREATE TABLE IF NOT EXISTS answer_sources (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 `;
 
+const CREATE_QA_FEEDBACK_TABLE = `
+CREATE TABLE IF NOT EXISTS qa_feedback (
+  id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id     BIGINT UNSIGNED NOT NULL,
+  answer_id   BIGINT UNSIGNED NULL,
+  question    TEXT            NOT NULL,
+  answer      TEXT            NOT NULL,
+  reason      VARCHAR(500)    NULL,
+  status      ENUM('pending','reviewed') NOT NULL DEFAULT 'pending',
+  created_at  TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_qf_user (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+`;
+
 const SEED_CATEGORIES = [
   [1, 'পরিচয় ও নিবন্ধন', 'Identity & Registration', 'জন্ম, মৃত্যু ও জাতীয় পরিচয়পত্র সংক্রান্ত সেবা', 'Birth, death and national ID services'],
   [2, 'ভ্রমণ ও যানবাহন',  'Travel & Transport',      'পাসপোর্ট ও ড্রাইভিং লাইসেন্স সংক্রান্ত সেবা', 'Passport and driving license services'],
@@ -353,10 +368,11 @@ async function initDatabase() {
     await ensureTable('service_records', CREATE_SERVICE_RECORDS_TABLE);
     await ensureTable('ai_answers', CREATE_AI_ANSWERS_TABLE);
     await ensureTable('answer_sources', CREATE_ANSWER_SOURCES_TABLE);
+    await ensureTable('qa_feedback', CREATE_QA_FEEDBACK_TABLE);
 
     if (await tableExists('service_records')) {
       const [srRows] = await pool.execute('SELECT COUNT(*) AS count FROM service_records');
-      if (srRows[0].count === 0) {
+      if (srRows[0].count < VERIFIED_SERVICE_RECORDS.length) {
         for (const r of VERIFIED_SERVICE_RECORDS) {
           await pool.execute(
             'INSERT IGNORE INTO service_records (id, service_id, case_type, record_type, keywords, content_bn, content_en, source_name, official_link, verification_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',

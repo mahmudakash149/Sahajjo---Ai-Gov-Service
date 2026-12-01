@@ -3,6 +3,8 @@ const { VERIFIED_SERVICE_RECORDS } = require('../data/verifiedKnowledgeBase');
 
 const API_KEY = process.env.GEMINI_API_KEY || '';
 const MODEL_NAME = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+const AI_SERVICE_URL = (process.env.AI_SERVICE_URL || 'http://localhost:8000').replace(/\/$/, '');
+const USE_AI_SERVICE = process.env.USE_AI_SERVICE !== 'false';
 
 // Allowed domain anchor tokens — these are specific Bangladesh gov-service terms.
 // A question must contain at least one of these (or a synonym) to get a verified answer.
@@ -178,8 +180,27 @@ async function retrieveVerifiedRecords(question, topK = 3) {
   return matches;
 }
 
+async function retrieveFromFaissService(question, language, topK = 3) {
+  if (!USE_AI_SERVICE || !AI_SERVICE_URL) return null;
+  try {
+    const response = await fetch(`${AI_SERVICE_URL}/ask`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question, language, top_k: topK }),
+      signal: AbortSignal.timeout(2500),
+    });
+    if (!response.ok) return null;
+    const data = await response.json();
+    if (!Array.isArray(data?.records)) return null;
+    return data.records.map(mapRecordRow);
+  } catch {
+    // Python FastAPI service offline/unavailable → seamless keyword fallback (SRS Sec 7.5.5)
+    return null;
+  }
+}
+
 async function synthesizeWithGemini(question, records, language) {
-  if (!API_KEY || records.length === 0) return null;
+  if (!API_KEY || API_KEY === 'your_gemini_api_key_here' || records.length === 0) return null;
 
   const isBn = language === 'bn';
   const contextText = records
@@ -210,7 +231,16 @@ Citizen Question: "${question}"`;
         contents: [{ parts: [{ text: prompt }] }],
         generationConfig: { temperature: 0.1, maxOutputTokens: 350 },
       }),
+      signal: AbortSignal.timeout(5000),
     });
+    if (response.status === 429) {
+      console.warn('[QA Service] Gemini rate limit (429) reached, using verified record fallback.');
+      return null;
+    }
+    if (!response.ok) {
+      console.warn(`[QA Service] Gemini HTTP ${response.status}, using verified record fallback.`);
+      return null;
+    }
     const data = await response.json();
     const text = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
     if (!text) return null;
@@ -224,20 +254,30 @@ Citizen Question: "${question}"`;
 
 /**
  * FR8, FR9, FR10: Answer a citizen question strictly from verified records.
+ * Hybrid pipeline (SRS Sec 7.5.4 + 7.5.5):
+ * 1. Try Python FastAPI + FAISS vector search; fall back to local keyword/synonym search if offline.
+ * 2. Synthesize with Gemini if online & within quota; otherwise return verified record text directly.
  */
 async function answerVerifiedQuestion(question, language = 'bn') {
   const isBn = language === 'bn';
   const disclaimer = isBn
-    ? 'সতর্কতা: এটি যাচাইকৃত সরকারি তথ্যের ভিত্তিতে একটি নির্দেশিকা মাত্র, কোনো অফিশিয়াল সিদ্ধান্ত নয়।'
+    ? 'সতর্কতা: এটি যাচাইকৃত সরকারি তথ্যের ভিত্তিতে একটি নির্দেশিকা মাত্র, কোনো অফিশিয়াল সিদ্ধান্ত নয়।'
     : 'Disclaimer: This is a guide based on verified public records only, not an official government decision.';
 
-  const matchedRecords = await retrieveVerifiedRecords(question, 3);
+  let retrievalMode = 'faiss_vector';
+  let matchedRecords = await retrieveFromFaissService(question, language, 3);
+  if (matchedRecords === null) {
+    retrievalMode = 'keyword_fallback';
+    matchedRecords = await retrieveVerifiedRecords(question, 3);
+  }
 
   // FR10: No matching record → Not Verified, never guess
   if (matchedRecords.length === 0) {
     return {
       question,
       isVerified: false,
+      retrievalMode,
+      llmUsed: false,
       answer: isBn
         ? 'যাচাইকৃত ন\u09DF (Not Verified): আপনার প্রশ্নের জন্য আমাদের যাচাইকৃত ডাটাবেজে কোনো তথ্য পাওয়া যায়নি। ভুল তথ্য এড়াতে কোনো উত্তর অনুমান করা হচ্ছে না।'
         : 'Not Verified: No matching record was found in our verified knowledge base for this question. We do not guess fees or rules.',
@@ -247,13 +287,15 @@ async function answerVerifiedQuestion(question, language = 'bn') {
     };
   }
 
-  // FR8: Generate answer using ONLY retrieved records
+  // FR8: Generate answer using ONLY retrieved records (Option 2: graceful fallback on rate-limit/offline)
   const llmText = await synthesizeWithGemini(question, matchedRecords, language);
 
   if (llmText === 'NOT_VERIFIED') {
     return {
       question,
       isVerified: false,
+      retrievalMode,
+      llmUsed: true,
       answer: isBn
         ? 'যাচাইকৃত ন\u09DF (Not Verified): যাচাইকৃত রেকর্ডে এই প্রশ্নের নির্দিষ্ট উত্তর পাওয়া যায়নি।'
         : 'Not Verified: The verified records do not contain a specific answer for this question.',
@@ -263,7 +305,7 @@ async function answerVerifiedQuestion(question, language = 'bn') {
     };
   }
 
-  // SRS 7.5.5 Fallback: If LLM is down/no key, show best verified record directly
+  // SRS 7.5.5 Fallback: If LLM is down/rate-limited/offline, show best verified record directly
   const finalAnswer =
     llmText ||
     matchedRecords
@@ -290,6 +332,8 @@ async function answerVerifiedQuestion(question, language = 'bn') {
   return {
     question,
     isVerified: true,
+    retrievalMode,
+    llmUsed: Boolean(llmText),
     answer: finalAnswer,
     sources,
     recordIds: matchedRecords.map((r) => r.id),
