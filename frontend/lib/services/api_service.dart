@@ -359,6 +359,96 @@ class ApiService {
         ));
     return Map<String, dynamic>.from(res['feedback'] ?? {});
   }
+
+  // ── FR16-FR19: Personal Plan, Progress Tracking, Next Action & Reminders ──
+
+  Future<Map<String, dynamic>> generatePlan(
+    String token, {
+    dynamic requestId,
+    int serviceId = 0,
+    String? serviceNameBn,
+    String? serviceNameEn,
+    String caseType = 'new',
+    Map<String, dynamic>? userAnswers,
+    List<dynamic>? uploadedDocs,
+    Map<String, dynamic>? readinessReport,
+    bool regenerate = false,
+  }) async {
+    final res = await _send(() => http.post(
+          _u('/plans/generate'),
+          headers: {..._json, 'Authorization': 'Bearer $token'},
+          body: jsonEncode({
+            'requestId': requestId,
+            'serviceId': serviceId,
+            if (serviceNameBn != null) 'serviceNameBn': serviceNameBn,
+            if (serviceNameEn != null) 'serviceNameEn': serviceNameEn,
+            'caseType': caseType,
+            if (userAnswers != null) 'userAnswers': userAnswers,
+            if (uploadedDocs != null) 'uploadedDocs': uploadedDocs,
+            if (readinessReport != null) 'readinessReport': readinessReport,
+            'regenerate': regenerate,
+          }),
+        ));
+    return Map<String, dynamic>.from(res['plan'] ?? {});
+  }
+
+  Future<List<Map<String, dynamic>>> getMyPlans(String token) async {
+    final res = await _send(() => http.get(
+          _u('/plans/my'),
+          headers: {'Authorization': 'Bearer $token'},
+        ));
+    return (res['plans'] as List? ?? []).map((e) => Map<String, dynamic>.from(e)).toList();
+  }
+
+  Future<Map<String, dynamic>> getPlanByRequest(String token, dynamic requestId) async {
+    final res = await _send(() => http.get(
+          _u('/plans/request/$requestId'),
+          headers: {'Authorization': 'Bearer $token'},
+        ));
+    return Map<String, dynamic>.from(res['plan'] ?? {});
+  }
+
+  Future<Map<String, dynamic>> togglePlanStep(
+    String token, {
+    required dynamic planId,
+    required dynamic stepId,
+    required bool isCompleted,
+    String language = 'bn',
+  }) async {
+    try {
+      final res = await _send(() => http.patch(
+            _u('/plans/$planId/steps/$stepId'),
+            headers: {..._json, 'Authorization': 'Bearer $token'},
+            body: jsonEncode({'isCompleted': isCompleted}),
+          ));
+      return Map<String, dynamic>.from(res['plan'] ?? {});
+    } on ApiException catch (e) {
+      if (e.status == 409) {
+        // Re-fetch raw message if needed or propagate friendly dependency error
+        rethrow;
+      }
+      rethrow;
+    }
+  }
+
+  Future<Map<String, dynamic>> updatePlanSettings(
+    String token, {
+    required dynamic planId,
+    String? referenceNumber,
+    bool? notificationsEnabled,
+  }) async {
+    final body = <String, dynamic>{};
+    if (referenceNumber != null) body['referenceNumber'] = referenceNumber;
+    if (notificationsEnabled != null) body['notificationsEnabled'] = notificationsEnabled;
+
+    final res = await _send(() => http.patch(
+          _u('/plans/$planId'),
+          headers: {..._json, 'Authorization': 'Bearer $token'},
+          body: jsonEncode(body),
+        ));
+    return Map<String, dynamic>.from(res['plan'] ?? {});
+  }
+
   Future<Map<String, dynamic>> _send(
     Future<http.Response> Function() call, {
     Duration timeout = _timeout,
@@ -371,7 +461,7 @@ class ApiService {
       if (body['errors'] is Map) {
         (body['errors'] as Map).forEach((k, v) => errs[k.toString()] = v.toString());
       }
-      final msg = (body['message'] ?? 'Request failed (${res.statusCode})').toString();
+      final msg = (body['message'] ?? body['error'] ?? 'Request failed (${res.statusCode})').toString();
       throw ApiException(msg, status: res.statusCode, fieldErrors: errs);
     } on TimeoutException {
       throw ApiException('network');
