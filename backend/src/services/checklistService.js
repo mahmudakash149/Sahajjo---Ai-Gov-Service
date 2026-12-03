@@ -165,6 +165,26 @@ async function getVerifiedChecklist(serviceId, caseType = 'new', language = 'bn'
   const normalizedCase = ['new', 'correction', 'renewal'].includes(caseType) ? caseType : 'new';
   const isBn = language === 'bn';
 
+  if (sid <= 0) {
+    return {
+      serviceId: 0,
+      caseType: normalizedCase,
+      isVerified: false,
+      notVerifiedMessage: isBn
+        ? 'এই সেবা বা কেসের জন্য যাচাইকৃত ডাটাবেজে সম্পূর্ণ তথ্য পাওয়া যায়নি। অনুমান করে কোনো ফি বা কাগজপত্র দেখানো হচ্ছে না।'
+        : 'Not verified: complete verified records for this service/case were not found in the database. No fees or rules were guessed.',
+      documents: [],
+      fees: [],
+      offices: [],
+      verification: {
+        isVerified: false,
+        sourceName: null,
+        sourceLink: null,
+        lastVerifiedAt: null,
+      },
+    };
+  }
+
   let docs = [];
   let fees = [];
   let offices = [];

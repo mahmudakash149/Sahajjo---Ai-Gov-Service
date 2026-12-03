@@ -1,5 +1,6 @@
 const path = require('path');
 const dotenv = require('dotenv');
+const { isOutOfScopeQuery, buildOutOfScopeDiagnosis } = require('../utils/scopeGuard');
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
 const API_KEY = (process.env.GEMINI_API_KEY || '').trim();
@@ -708,6 +709,10 @@ function getCatalogFollowUpQuestions(serviceId, language = 'bn', requestText = '
  * and follow-up clarifying questions (FR6).
  */
 async function identifyServiceWithGemini(requestText, language = 'bn') {
+  if (isOutOfScopeQuery(requestText)) {
+    return buildOutOfScopeDiagnosis(language);
+  }
+
   if (!API_KEY) {
     console.warn('[Gemini Service] No GEMINI_API_KEY found. Using fallback classifier.');
     return fallbackClassifier(requestText, language);
@@ -729,8 +734,9 @@ Important Bangladesh Government domain rules:
   * "Dokandari", "Trade" refer to Service ID 5 (Trade License / ট্রেড লাইসেন্স).
 
 Your task:
-1. Analyze the citizen's need and identify which single service from the catalog best matches their request.
-2. If it does not match any service specifically, select the closest service or ID 0 if unknown.
+1. First check if the request is realistic and actually about one of the Bangladesh Government services above.
+   IMPORTANT: If the request is impossible, fictional, extraterrestrial/space-related (e.g. Moon, Mars, চাঁদ, মঙ্গল গ্রহ, other planets), joking/nonsense, or clearly outside Bangladesh Government services (even if it mentions words like "NID" or "Passport"), you MUST set "serviceId": 0, "outOfScope": true, "confidence": 0.0, "requiredDocuments": [], "steps": [], "followUpQuestions": [], and explain in "summary" that it is Not Verified / outside supported Bangladesh government services.
+2. Otherwise, identify which single service from the catalog best matches their request.
 3. Provide a helpful, clear, and reassuring summary in ${language === 'bn' ? 'Bangla' : 'English'}.
 4. List the essential documents (প্রয়োজনীয় কাগজপত্র) the citizen must prepare.
 5. Provide a 3-step practical action plan for this citizen.
@@ -742,6 +748,7 @@ Your task:
 Respond ONLY with valid JSON in this EXACT structure (no markdown formatting, no code fences):
 {
   "serviceId": 2,
+  "outOfScope": false,
   "serviceName": "NID Correction",
   "serviceNameBn": "এনআইডি তথ্য সংশোধন",
   "confidence": 0.88,
@@ -788,7 +795,16 @@ Respond ONLY with valid JSON in this EXACT structure (no markdown formatting, no
     const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
     const parsed = JSON.parse(cleaned);
 
-    const serviceId = parsed.serviceId || 1;
+    const parsedId = Number(parsed.serviceId);
+    const serviceId = Number.isInteger(parsedId) && parsedId >= 0 ? parsedId : 0;
+    if (parsed.outOfScope === true || serviceId === 0) {
+      return {
+        ...buildOutOfScopeDiagnosis(language),
+        ...(parsed.summary ? { summary: parsed.summary } : {}),
+        aiPowered: true,
+      };
+    }
+
     let followUpQuestions = Array.isArray(parsed.followUpQuestions) && parsed.followUpQuestions.length > 0
       ? parsed.followUpQuestions
       : getCatalogFollowUpQuestions(serviceId, language, requestText);
@@ -798,6 +814,8 @@ Respond ONLY with valid JSON in this EXACT structure (no markdown formatting, no
       serviceName: parsed.serviceName || 'General Service',
       serviceNameBn: parsed.serviceNameBn || 'সরকারি সেবা',
       confidence: typeof parsed.confidence === 'number' ? parsed.confidence : 0.88,
+      outOfScope: false,
+      isVerified: true,
       summary: parsed.summary || '',
       requiredDocuments: Array.isArray(parsed.requiredDocuments) ? parsed.requiredDocuments : [],
       steps: Array.isArray(parsed.steps) ? parsed.steps : [],
@@ -903,6 +921,10 @@ Respond ONLY with valid JSON in this EXACT structure (no markdown formatting, no
  * Intelligent local semantic fallback in case Gemini API is unreachable or rate limited.
  */
 function fallbackClassifier(text, language = 'bn') {
+  if (isOutOfScopeQuery(text)) {
+    return buildOutOfScopeDiagnosis(language);
+  }
+
   const lower = text.toLowerCase();
   let matched = null;
   let confidence = 0.75;
@@ -985,8 +1007,7 @@ function fallbackClassifier(text, language = 'bn') {
     matched = GOVERNMENT_CATALOG.find((s) => s.id === 8);
     confidence = 0.91;
   } else {
-    matched = GOVERNMENT_CATALOG[0];
-    confidence = 0.60;
+    return buildOutOfScopeDiagnosis(language);
   }
 
   const isBn = language === 'bn';

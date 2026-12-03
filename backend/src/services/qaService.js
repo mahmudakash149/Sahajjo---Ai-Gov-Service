@@ -1,5 +1,6 @@
 const pool = require('../db');
 const { VERIFIED_SERVICE_RECORDS } = require('../data/verifiedKnowledgeBase');
+const { isOutOfScopeQuery } = require('../utils/scopeGuard');
 
 const API_KEY = process.env.GEMINI_API_KEY || '';
 const MODEL_NAME = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
@@ -125,8 +126,8 @@ async function loadAllRecords() {
  * Returns [] if no record meets the minimum relevance threshold (triggers FR10).
  */
 async function retrieveVerifiedRecords(question, topK = 3) {
-  // FR10 guard: if question has no Bangladesh gov-service domain anchor, skip DB search
-  if (!hasDomainAnchor(question)) return [];
+  // FR10 guard: reject impossible/extraterrestrial or anchor-less questions before scoring
+  if (isOutOfScopeQuery(question) || !hasDomainAnchor(question)) return [];
 
   const records = await loadAllRecords();
   if (!records.length) return [];
@@ -263,6 +264,22 @@ async function answerVerifiedQuestion(question, language = 'bn') {
   const disclaimer = isBn
     ? 'সতর্কতা: এটি যাচাইকৃত সরকারি তথ্যের ভিত্তিতে একটি নির্দেশিকা মাত্র, কোনো অফিশিয়াল সিদ্ধান্ত নয়।'
     : 'Disclaimer: This is a guide based on verified public records only, not an official government decision.';
+
+  // FR10 hard guard: impossible / extraterrestrial / out-of-scope questions never match verified records
+  if (isOutOfScopeQuery(question)) {
+    return {
+      question,
+      isVerified: false,
+      retrievalMode: 'scope_guard',
+      llmUsed: false,
+      answer: isBn
+        ? 'যাচাইকৃত ন\u09DF (Not Verified): আপনার প্রশ্নের জন্য আমাদের যাচাইকৃত ডাটাবেজে কোনো তথ্য পাওয়া যায়নি। ভুল তথ্য এড়াতে কোনো উত্তর অনুমান করা হচ্ছে না।'
+        : 'Not Verified: No matching record was found in our verified knowledge base for this question. We do not guess fees or rules.',
+      sources: [],
+      recordIds: [],
+      disclaimer,
+    };
+  }
 
   let retrievalMode = 'faiss_vector';
   let matchedRecords = await retrieveFromFaissService(question, language, 3);
