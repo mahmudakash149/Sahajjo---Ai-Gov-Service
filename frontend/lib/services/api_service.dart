@@ -214,7 +214,7 @@ class ApiService {
             if (language != null) 'language': language,
           }),
         ),
-        timeout: const Duration(seconds: 90),
+        timeout: const Duration(seconds: 150),
       );
 
   Future<Map<String, dynamic>> uploadDocumentMultipart(
@@ -235,7 +235,7 @@ class ApiService {
       if (language != null) req.fields['language'] = language;
       req.files.add(http.MultipartFile.fromBytes('file', bytes, filename: fileName));
 
-      final streamed = await req.send().timeout(const Duration(seconds: 90));
+      final streamed = await req.send().timeout(const Duration(seconds: 150));
       final res = await http.Response.fromStream(streamed);
       final body = res.body.isEmpty ? <String, dynamic>{} : jsonDecode(res.body) as Map<String, dynamic>;
       if (res.statusCode >= 200 && res.statusCode < 300) return body;
