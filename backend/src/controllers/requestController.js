@@ -48,9 +48,13 @@ async function createRequest(req, res, next) {
     // 1. Identify service and generate guidelines + follow-up questions with Gemini AI
     const aiDiagnosis = await identifyServiceWithGemini(requestText, language);
 
-    // FR7: Attach verified checklist from database based on identified service and request context
-    const initialCaseType = inferCaseType([], requestText, aiDiagnosis.serviceId);
-    aiDiagnosis.verifiedChecklist = await getVerifiedChecklist(aiDiagnosis.serviceId, initialCaseType, language);
+    // FR7: Attach verified checklist from database (returns Not Verified cleanly if serviceId === 0 / outOfScope)
+    if (aiDiagnosis.outOfScope || !aiDiagnosis.serviceId) {
+      aiDiagnosis.verifiedChecklist = await getVerifiedChecklist(0, 'new', language);
+    } else {
+      const initialCaseType = inferCaseType([], requestText, aiDiagnosis.serviceId);
+      aiDiagnosis.verifiedChecklist = await getVerifiedChecklist(aiDiagnosis.serviceId, initialCaseType, language);
+    }
 
     const diagnosisJson = JSON.stringify(aiDiagnosis);
 
