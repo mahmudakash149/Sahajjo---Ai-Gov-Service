@@ -374,6 +374,8 @@ class _RequestInputScreenState extends State<RequestInputScreen> {
               final matchedServiceName = ai != null
                   ? (isBn ? (ai['serviceNameBn'] ?? ai['serviceName']) : (ai['serviceName'] ?? ai['serviceNameBn']))
                   : null;
+              final isOutOfScope = ai != null &&
+                  (ai['outOfScope'] == true || ai['serviceId'] == 0 || ai['isVerified'] == false);
 
               return Card(
                 elevation: 0.5,
@@ -381,7 +383,9 @@ class _RequestInputScreenState extends State<RequestInputScreen> {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                   side: BorderSide(
-                    color: ai != null ? const Color(0xFF006A4E).withValues(alpha: 0.3) : Colors.grey.shade200,
+                    color: isOutOfScope
+                        ? Colors.amber.shade400
+                        : (ai != null ? const Color(0xFF006A4E).withValues(alpha: 0.3) : Colors.grey.shade200),
                   ),
                 ),
                 child: InkWell(
@@ -426,20 +430,26 @@ class _RequestInputScreenState extends State<RequestInputScreen> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF006A4E).withValues(alpha: 0.06),
+                              color: isOutOfScope
+                                  ? Colors.amber.shade50
+                                  : const Color(0xFF006A4E).withValues(alpha: 0.06),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Row(
                               children: [
-                                const Icon(Icons.auto_awesome, color: Color(0xFF006A4E), size: 16),
+                                Icon(
+                                  isOutOfScope ? Icons.warning_amber_rounded : Icons.auto_awesome,
+                                  color: isOutOfScope ? Colors.amber.shade800 : const Color(0xFF006A4E),
+                                  size: 16,
+                                ),
                                 const SizedBox(width: 6),
                                 Expanded(
                                   child: Text(
                                     '$matchedServiceName',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontWeight: FontWeight.bold,
                                       fontSize: 12.5,
-                                      color: Color(0xFF006A4E),
+                                      color: isOutOfScope ? Colors.amber.shade900 : const Color(0xFF006A4E),
                                     ),
                                   ),
                                 ),
@@ -451,39 +461,41 @@ class _RequestInputScreenState extends State<RequestInputScreen> {
                               ],
                             ),
                           ),
-                          const SizedBox(height: 8),
-                          SizedBox(
-                            width: double.infinity,
-                            child: OutlinedButton.icon(
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: const Color(0xFF006A4E),
-                                side: const BorderSide(color: Color(0xFF006A4E), width: 1.2),
-                                padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                              ),
-                              onPressed: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => DocumentUploadScreen(
-                                      requestId: reqId,
-                                      requestText: text,
-                                      serviceId: (ai != null && ai['serviceId'] is int) ? ai['serviceId'] : 0,
-                                      serviceName: matchedServiceName,
-                                      requiredDocuments: (ai != null && ai['requiredDocuments'] is List)
-                                          ? (ai['requiredDocuments'] as List).map((e) => e.toString()).toList()
-                                          : [],
+                          if (!isOutOfScope) ...[
+                            const SizedBox(height: 8),
+                            SizedBox(
+                              width: double.infinity,
+                              child: OutlinedButton.icon(
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: const Color(0xFF006A4E),
+                                  side: const BorderSide(color: Color(0xFF006A4E), width: 1.2),
+                                  padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                ),
+                                onPressed: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => DocumentUploadScreen(
+                                        requestId: reqId,
+                                        requestText: text,
+                                        serviceId: (ai != null && ai['serviceId'] is int) ? ai['serviceId'] : 0,
+                                        serviceName: matchedServiceName,
+                                        requiredDocuments: (ai != null && ai['requiredDocuments'] is List)
+                                            ? (ai['requiredDocuments'] as List).map((e) => e.toString()).toList()
+                                            : [],
+                                      ),
                                     ),
-                                  ),
-                                );
-                              },
-                              icon: const Icon(Icons.upload_file_outlined, size: 16),
-                              label: Text(
-                                s.uploadDocsBtn,
-                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                                  );
+                                },
+                                icon: const Icon(Icons.upload_file_outlined, size: 16),
+                                label: Text(
+                                  s.uploadDocsBtn,
+                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                                ),
                               ),
                             ),
-                          ),
+                          ],
                         ],
                       ],
                     ),
@@ -639,6 +651,7 @@ class _GuidanceBottomSheetWidgetState extends State<GuidanceBottomSheetWidget> {
     final serviceName = isBn
         ? (_ai['serviceNameBn'] ?? _ai['serviceName'] ?? '')
         : (_ai['serviceName'] ?? _ai['serviceNameBn'] ?? '');
+    final isOutOfScope = _ai['outOfScope'] == true || _ai['serviceId'] == 0 || _ai['isVerified'] == false;
     final confidence = ((_ai['confidence'] ?? 0.9) * 100).toInt();
     final summary = _ai['summary']?.toString() ?? '';
     final docs = (_ai['requiredDocuments'] as List? ?? []).map((e) => e.toString()).toList();
@@ -739,17 +752,18 @@ class _GuidanceBottomSheetWidgetState extends State<GuidanceBottomSheetWidget> {
                         ),
                       ),
                     ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: Colors.green.shade100,
-                        borderRadius: BorderRadius.circular(8),
+                    if (!isOutOfScope)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: Colors.green.shade100,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          '$confidence% ${s.matchConfidence}',
+                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.green.shade900),
+                        ),
                       ),
-                      child: Text(
-                        '$confidence% ${s.matchConfidence}',
-                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.green.shade900),
-                      ),
-                    ),
                   ],
                 ),
                 if (summary.isNotEmpty) ...[
