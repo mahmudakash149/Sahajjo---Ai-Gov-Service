@@ -13,6 +13,10 @@ queries = [
     "নতুন দোকান দিতে চাইলে কী কাগজ লাগে আর খরচ কত?",
     "What is the e-Mutation fee?",
     "মঙ্গল গ্রহে যাওয়ার ভিসা ফি কত?",
+    "moon e thakar jonno nid card baanbo?",
+    "mars er jonno passport banaite ki lagbey?",
+    "চাঁদে থাকার জন্য এনআইডি কার্ড বানাবো",
+    "মঙ্গল গ্রহে যাওয়ার পাসপোর্ট বানাতে কী লাগে?",
 ]
 
 for q in queries:

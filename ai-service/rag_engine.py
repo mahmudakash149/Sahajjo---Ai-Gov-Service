@@ -9,6 +9,7 @@ Implements SRS Sections 2.2, 2.3, 7.5.3, and 7.5.4:
 
 import json
 import os
+import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -28,6 +29,32 @@ except ImportError:
 
 
 FALLBACK_JSON_PATH = Path(__file__).parent / "verified_records.json"
+
+LATIN_OUT_OF_SCOPE_RE = re.compile(
+    r"\b(moon|lunar|mars|martian|jupiter|saturn|venus|mercury|uranus|neptune|pluto|"
+    r"galaxy|milky\s*way|universe|outer\s*space|cosmos|astronaut|spaceship|spacecraft|"
+    r"rocket|alien|aliens|ufo|exoplanet|interplanetary|chad|chade|chader|chadey|"
+    r"chand|chande|chander|mongol|mangal|mongole|mangale|groho|grohe|mongolgroho|"
+    r"mangalgroho|mohakash|mahakash|novochari|vingroho|hogwarts|wakanda|gotham|"
+    r"asgard|narnia|atlantis|time\s*travel|time\s*machine|dinosaur|dinosaurs|unicorn|teleport)\b",
+    re.IGNORECASE,
+)
+
+BANGLA_OUT_OF_SCOPE_RE = re.compile(
+    r"(?<![\u0980-\u09FF])("
+    r"চাঁদ|চাঁদে|চাঁদের|চন্দ্রে|চন্দ্রপৃষ্ঠ\S*|"
+    r"মঙ্গল|মঙ্গলে|মঙ্গলের|মঙ্গলগ্রহ\S*|"
+    r"গ্রহ|গ্রহে|গ্রহের|বৃহস্পতি|শনিগ্রহ\S*|শুক্রগ্রহ\S*|বুধগ্রহ\S*|প্লুটো|সূর্য|সূর্যে|সূর্যের|"
+    r"মহাকাশ\S*|মহাশূন্য\S*|নভোচারী\S*|ভিনগ্রহ\S*|এলিয়েন\S*|এলিয়েন\S*|রকেট\S*|ডাইনোসর\S*|টাইম\s*মেশিন"
+    r")(?![\u0980-\u09FF])"
+)
+
+
+def is_out_of_scope_query(text: str) -> bool:
+    raw = str(text or "").strip()
+    if not raw:
+        return False
+    return bool(LATIN_OUT_OF_SCOPE_RE.search(raw) or BANGLA_OUT_OF_SCOPE_RE.search(raw))
 
 
 class FaissRagEngine:
@@ -197,6 +224,8 @@ class FaissRagEngine:
         top_k: int = 3,
         threshold: Optional[float] = None,
     ) -> List[Dict[str, Any]]:
+        if is_out_of_scope_query(question):
+            return []
         if self.matrix is None or not self.records:
             return []
 
