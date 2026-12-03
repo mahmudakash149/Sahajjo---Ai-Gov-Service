@@ -7,6 +7,9 @@ dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
 const API_KEY = (process.env.GEMINI_API_KEY || '').trim();
 const MODEL_NAME = 'gemini-3.5-flash-lite';
+// Set OCR_ENGINE=auto to use Gemini Vision first; default 'offline' uses PaddleOCR + Tesseract only.
+const OCR_MODE = (process.env.OCR_ENGINE || 'offline').trim().toLowerCase();
+const USE_GEMINI_OCR = OCR_MODE === 'auto' || OCR_MODE === 'gemini';
 
 function computeReadability(result, docType) {
   if (docType === 'PHOTO') return true;
@@ -26,7 +29,7 @@ function computeReadability(result, docType) {
  * Uses Gemini Vision as primary OCR engine, with Tesseract.js as local fallback.
  */
 async function extractDocumentFields(buffer, mimeType, docType = 'OTHER', language = 'bn') {
-  if (API_KEY && buffer && buffer.length > 0) {
+  if (USE_GEMINI_OCR && API_KEY && buffer && buffer.length > 0) {
     let geminiResult = await extractWithGeminiVision(buffer, mimeType, docType, language);
     if (!geminiResult) {
       await new Promise((r) => setTimeout(r, 800));
@@ -584,7 +587,7 @@ function parseBasicFieldsFromText(text) {
 }
 
 function warmupPaddleWorker() {
-  if (!API_KEY) {
+  if (!USE_GEMINI_OCR || !API_KEY) {
     ensurePaddleWorker();
   }
 }
