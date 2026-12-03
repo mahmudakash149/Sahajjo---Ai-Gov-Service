@@ -208,6 +208,72 @@ class AuthProvider extends ChangeNotifier {
     );
   }
 
+  /// FR16-FR19: Personal Plan, Progress Tracking, Next Action & Reminders
+  Future<Map<String, dynamic>> generatePlan({
+    dynamic requestId,
+    int serviceId = 0,
+    String? serviceNameBn,
+    String? serviceNameEn,
+    String caseType = 'new',
+    Map<String, dynamic>? userAnswers,
+    List<dynamic>? uploadedDocs,
+    Map<String, dynamic>? readinessReport,
+    bool regenerate = false,
+  }) async {
+    if (_token == null) throw ApiException('Not authenticated');
+    return await _api.generatePlan(
+      _token!,
+      requestId: requestId,
+      serviceId: serviceId,
+      serviceNameBn: serviceNameBn,
+      serviceNameEn: serviceNameEn,
+      caseType: caseType,
+      userAnswers: userAnswers,
+      uploadedDocs: uploadedDocs,
+      readinessReport: readinessReport,
+      regenerate: regenerate,
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> fetchMyPlans() async {
+    if (_token == null) return [];
+    return await _api.getMyPlans(_token!);
+  }
+
+  Future<Map<String, dynamic>> fetchPlanByRequest(dynamic requestId) async {
+    if (_token == null) throw ApiException('Not authenticated');
+    return await _api.getPlanByRequest(_token!, requestId);
+  }
+
+  Future<Map<String, dynamic>> togglePlanStep({
+    required dynamic planId,
+    required dynamic stepId,
+    required bool isCompleted,
+  }) async {
+    if (_token == null) throw ApiException('Not authenticated');
+    return await _api.togglePlanStep(
+      _token!,
+      planId: planId,
+      stepId: stepId,
+      isCompleted: isCompleted,
+      language: _lang,
+    );
+  }
+
+  Future<Map<String, dynamic>> updatePlanSettings({
+    required dynamic planId,
+    String? referenceNumber,
+    bool? notificationsEnabled,
+  }) async {
+    if (_token == null) throw ApiException('Not authenticated');
+    return await _api.updatePlanSettings(
+      _token!,
+      planId: planId,
+      referenceNumber: referenceNumber,
+      notificationsEnabled: notificationsEnabled,
+    );
+  }
+
   Future<void> logout() async {
     await _storage.delete(key: _tokenKey);
     _token = null;
