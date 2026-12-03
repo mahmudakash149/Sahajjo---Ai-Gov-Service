@@ -89,7 +89,8 @@ def main():
         print(json.dumps(res, ensure_ascii=False))
         return
 
-    # Persistent JSON-lines worker mode (keeps models warm in memory)
+    # Persistent JSON-lines worker mode (pre-load model so first upload is fast)
+    get_ocr("en")
     for raw_line in sys.stdin:
         line = raw_line.strip()
         if not line:
