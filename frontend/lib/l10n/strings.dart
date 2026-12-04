@@ -184,4 +184,46 @@ class S {
   String get wrongAnswerBtn => _t('ভুল উত্তর?', 'Wrong answer?');
   String get wrongAnswerThanks => _t('ধন্যবাদ! এডমিন যাচাইয়ের জন্য উত্তরটি সংরক্ষণ করা হয়েছে।', 'Thanks! Flagged for administrator review.');
   String get browseCatalogBtn => _t('সার্ভিস ক্যাটালগ দেখুন', 'Browse Service Catalog');
+
+  // FR28 Cross-Service Navigation
+  String get prerequisitesTitle => _t('পূর্বশর্ত সেবা ও ধাপসমূহ (আগে যা লাগবে)', 'Prerequisite Services & Step Sequence');
+  String get prerequisitesSubtitle => _t(
+        'এই সেবার আগে নিচের সেবা/ডকুমেন্ট সম্পন্ন করা প্রয়োজন:',
+        'Complete these prerequisite services/documents first in order:',
+      );
+  String get openPrereqService => _t('সেবা দেখুন', 'View Service');
+
+  // FR29 Government Fees & Payment Guidance
+  String get paymentGuideTitle => _t('সরকারি ফি ও পেমেন্ট নির্দেশিকা', 'Official Fee & Payment Guidance');
+  String get feeBreakdownLabel => _t('বিস্তারিত সরকারি ফি:', 'Fee Breakdown:');
+  String get supportedPaymentMethods => _t('স্বীকৃত পেমেন্ট মাধ্যম:', 'Officially Supported Payment Methods:');
+  String get paymentStepsLabel => _t('ফি পরিশোধের ধাপসমূহ:', 'Step-by-Step Payment Instructions:');
+  String get checkPaymentStatusBtn => _t('পেমেন্ট স্ট্যাটাস যাচাই', 'Check Payment Status');
+  String get paymentTroubleshootLabel => _t('পেমেন্ট সমস্যা হলে করণীয়:', 'Payment Problem Troubleshooting:');
+
+  // FR27 Service Record Administration
+  String get tabAdmin => _t('অ্যাডমিন', 'Admin');
+  String get adminPanelTitle => _t('সেবা রেকর্ড ব্যবস্থাপনা', 'Service Record Administration');
+  String get adminRecordsTab => _t('সেবা রেকর্ড', 'Service Records');
+  String get adminFeedbackTab => _t('ভুল উত্তর রিপোর্ট', 'Flagged Answers');
+  String get addRecordBtn => _t('নতুন রেকর্ড', 'Add Record');
+  String get editRecordTitle => _t('রেকর্ড সম্পাদনা', 'Edit Record');
+  String get archiveRecordBtn => _t('আর্কাইভ', 'Archive');
+  String get restoreRecordBtn => _t('পুনরুদ্ধার', 'Restore');
+  String get archivedBadge => _t('আর্কাইভকৃত', 'Archived');
+  String get activeBadge => _t('সক্রিয়', 'Active');
+  String get markReviewedBtn => _t('পর্যালোচিত চিহ্নিত করুন', 'Mark Reviewed');
+
+  // Admin Users Overview & User Profile
+  String get adminUsersTab => _t('ইউজার ও সেবা', 'Users & Usage');
+  String get totalUsersLabel => _t('মোট ইউজার', 'Total Users');
+  String get totalRequestsLabel => _t('মোট অনুরোধ', 'Total Requests');
+  String get servicesUsedLabel => _t('ব্যবহৃত সেবাসমূহ:', 'Services Used:');
+  String get myProfile => _t('আমার প্রোফাইল', 'My Profile');
+  String get editProfile => _t('তথ্য সম্পাদনা করুন', 'Edit Profile');
+  String get saveChanges => _t('পরিবর্তন সংরক্ষণ করুন', 'Save Changes');
+  String get profileUpdated => _t('প্রোফাইল সফলভাবে হালনাগাদ হয়েছে!', 'Profile updated successfully!');
+  String get serviceHistory => _t('পূর্বে নেওয়া সেবাসমূহ', 'Previously Used Services');
+  String get noServiceHistory => _t('এখনো কোনো সেবা নেওয়া হয়নি।', 'No services used yet.');
+  String get currentPasswordLabel => _t('বর্তমান পাসওয়ার্ড (পাসওয়ার্ড বদলাতে চাইলে)', 'Current password (if changing password)');
 }
