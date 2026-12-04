@@ -100,6 +100,7 @@ class FaissRagEngine:
                            content_bn, content_en, source_name, official_link,
                            verification_date, embedding
                     FROM service_records
+                    WHERE COALESCE(status, 'active') = 'active'
                     ORDER BY id ASC
                     """
                 )
@@ -138,7 +139,8 @@ class FaissRagEngine:
         # Offline fallback: verified_records.json
         if FALLBACK_JSON_PATH.exists():
             with open(FALLBACK_JSON_PATH, "r", encoding="utf-8") as f:
-                return json.load(f)
+                data = json.load(f)
+                return [r for r in data if r.get("status", "active") != "archived"]
         return []
 
     @staticmethod
