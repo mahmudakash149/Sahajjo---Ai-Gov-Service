@@ -48,12 +48,14 @@ async function createRequest(req, res, next) {
     // 1. Identify service and generate guidelines + follow-up questions with Gemini AI
     const aiDiagnosis = await identifyServiceWithGemini(requestText, language);
 
-    // FR7: Attach verified checklist from database (returns Not Verified cleanly if serviceId === 0 / outOfScope)
+    // FR7 + FR28 + FR29: Attach verified checklist, prerequisites, and payment guidance
     if (aiDiagnosis.outOfScope || !aiDiagnosis.serviceId) {
       aiDiagnosis.verifiedChecklist = await getVerifiedChecklist(0, 'new', language);
+      aiDiagnosis.prerequisites = [];
     } else {
       const initialCaseType = inferCaseType([], requestText, aiDiagnosis.serviceId);
       aiDiagnosis.verifiedChecklist = await getVerifiedChecklist(aiDiagnosis.serviceId, initialCaseType, language);
+      aiDiagnosis.prerequisites = aiDiagnosis.verifiedChecklist.prerequisites || [];
     }
 
     const diagnosisJson = JSON.stringify(aiDiagnosis);
@@ -190,13 +192,14 @@ async function submitFollowUp(req, res, next) {
       foundRequest.language || 'bn'
     );
 
-    // FR7: Generate verified document, fee, and office checklist from database based on user's answers
+    // FR7 + FR28 + FR29: Generate verified document, fee, prerequisite & payment checklist
     const caseType = inferCaseType(answers, foundRequest.requestText, refinedDiagnosis.serviceId);
     refinedDiagnosis.verifiedChecklist = await getVerifiedChecklist(
       refinedDiagnosis.serviceId,
       caseType,
       foundRequest.language || 'bn'
     );
+    refinedDiagnosis.prerequisites = refinedDiagnosis.verifiedChecklist.prerequisites || [];
 
     const diagnosisJson = JSON.stringify(refinedDiagnosis);
 

@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
+import '../widgets/guidance_extras_cards.dart';
 
 /// FR3: service catalog grouped by category, with search and a short description.
 class CatalogScreen extends StatefulWidget {
@@ -72,7 +73,17 @@ class _CatalogScreenState extends State<CatalogScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (ctx) => ServiceDetailsSheet(svc: svc, isBn: bn),
+      builder: (ctx) => ServiceDetailsSheet(
+        svc: svc,
+        isBn: bn,
+        onOpenServiceId: (targetId) {
+          final target = _services.where((s) => s['id'] == targetId).firstOrNull;
+          if (target != null) {
+            Navigator.pop(ctx);
+            _showDetails(target, bn);
+          }
+        },
+      ),
     );
   }
 
@@ -165,11 +176,13 @@ class _CatalogScreenState extends State<CatalogScreen> {
 class ServiceDetailsSheet extends StatefulWidget {
   final Map<String, dynamic> svc;
   final bool isBn;
+  final void Function(int serviceId)? onOpenServiceId;
 
   const ServiceDetailsSheet({
     super.key,
     required this.svc,
     required this.isBn,
+    this.onOpenServiceId,
   });
 
   @override
@@ -986,6 +999,47 @@ class _ServiceDetailsSheetState extends State<ServiceDetailsSheet> {
           ),
 
           const SizedBox(height: 16),
+
+          // FR28: Cross-Service Prerequisites
+          if (widget.svc['prerequisites'] is Map) ...[
+            () {
+              final pMap = widget.svc['prerequisites'] as Map;
+              final key = _selectedTab == 0
+                  ? (bn ? 'newBn' : 'newEn')
+                  : (bn ? 'correctionBn' : 'correctionEn');
+              final list = (pMap[key] as List? ?? [])
+                  .whereType<Map>()
+                  .map((e) => Map<String, dynamic>.from(e))
+                  .toList();
+              if (list.isEmpty) return const SizedBox.shrink();
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: PrerequisitesCard(
+                  prerequisites: list,
+                  strings: s,
+                  isBn: bn,
+                  onOpenService: widget.onOpenServiceId,
+                ),
+              );
+            }(),
+          ],
+
+          // FR29: Government Fees & Payment Guidance
+          if (widget.svc['paymentGuidance'] is Map) ...[
+            () {
+              final pgMap = widget.svc['paymentGuidance'] as Map;
+              final raw = bn ? pgMap['bn'] : pgMap['en'];
+              if (raw is! Map) return const SizedBox.shrink();
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: PaymentGuidanceCard(
+                  paymentGuidance: Map<String, dynamic>.from(raw),
+                  strings: s,
+                  isBn: bn,
+                ),
+              );
+            }(),
+          ],
 
           // Official Portal & Important Tips Banner
           Container(

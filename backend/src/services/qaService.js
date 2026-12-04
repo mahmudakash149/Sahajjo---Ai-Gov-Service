@@ -1,6 +1,6 @@
 const pool = require('../db');
-const { VERIFIED_SERVICE_RECORDS } = require('../data/verifiedKnowledgeBase');
 const { isOutOfScopeQuery } = require('../utils/scopeGuard');
+const { loadActiveRecords } = require('./recordStore');
 
 const API_KEY = process.env.GEMINI_API_KEY || '';
 const MODEL_NAME = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
@@ -106,18 +106,11 @@ function mapRecordRow(row) {
 
 async function loadAllRecords() {
   try {
-    const [rows] = await pool.execute(
-      `SELECT id, service_id, case_type, record_type, keywords, content_bn, content_en,
-              source_name, official_link, verification_date
-       FROM service_records`
-    );
-    if (rows && rows.length > 0) {
-      return rows.map(mapRecordRow);
-    }
-    return [];
+    const active = await loadActiveRecords();
+    return active.map(mapRecordRow);
   } catch (err) {
-    console.warn('[QA Service] DB unavailable, using verified knowledge base fallback:', err.message);
-    return VERIFIED_SERVICE_RECORDS.map(mapRecordRow);
+    console.warn('[QA Service] Error loading verified records:', err.message);
+    return [];
   }
 }
 

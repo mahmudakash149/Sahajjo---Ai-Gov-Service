@@ -8,6 +8,7 @@ const {
   verifyOtpRules,
   verifyResetOtpRules,
   resetPasswordRules,
+  updateProfileRules,
   validate,
 } = require('../validators/authValidators');
 const { requireAuth } = require('../middleware/auth');
@@ -31,6 +32,7 @@ router.post('/reset-password/verify-otp', authLimiter, verifyResetOtpRules, vali
 router.post('/reset-password', authLimiter, resetPasswordRules, validate, ctrl.resetPassword);
 
 router.get('/me', requireAuth, ctrl.me);
+router.patch('/me', requireAuth, updateProfileRules, validate, ctrl.updateProfile);
 router.delete('/me', requireAuth, ctrl.deleteAccount);
 
 module.exports = router;

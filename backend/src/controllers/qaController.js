@@ -1,10 +1,11 @@
 const pool = require('../db');
 const { answerVerifiedQuestion } = require('../services/qaService');
+const { loadFeedbackFallback, saveFeedbackFallback } = require('../services/recordStore');
 
 const inMemoryQaHistory = [];
-const inMemoryQaFeedback = [];
+const inMemoryQaFeedback = loadFeedbackFallback();
 let memoryQaId = 1;
-let memoryFeedbackId = 1;
+let memoryFeedbackId = inMemoryQaFeedback.reduce((max, f) => Math.max(max, Number(f.id) || 0), 0) + 1;
 
 // FR8, FR9, FR10: POST /api/qa/ask
 async function askQuestion(req, res, next) {
@@ -146,11 +147,13 @@ async function submitQaFeedback(req, res, next) {
       userId,
       answerId,
       question,
+      answer,
       reason,
       status: 'pending',
       createdAt: new Date().toISOString(),
     };
     inMemoryQaFeedback.unshift(feedback);
+    saveFeedbackFallback(inMemoryQaFeedback);
     return res.status(201).json({ feedback });
   } catch (err) {
     return next(err);

@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../l10n/strings.dart';
 import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
+import '../widgets/guidance_extras_cards.dart';
 import 'document_upload_screen.dart';
 
 /// FR4 + AI Service Identification Screen
@@ -1423,6 +1424,29 @@ class _GuidanceBottomSheetWidgetState extends State<GuidanceBottomSheetWidget> {
                 ),
               );
             }),
+          ],
+
+          // FR28: Cross-Service Prerequisites
+          if ((checklist['prerequisites'] as List? ?? []).isNotEmpty) ...[
+            const SizedBox(height: 10),
+            PrerequisitesCard(
+              prerequisites: (checklist['prerequisites'] as List)
+                  .whereType<Map>()
+                  .map((e) => Map<String, dynamic>.from(e))
+                  .toList(),
+              strings: s,
+              isBn: isBn,
+            ),
+          ],
+
+          // FR29: Official Fee & Payment Guidance
+          if (checklist['paymentGuidance'] is Map) ...[
+            const SizedBox(height: 10),
+            PaymentGuidanceCard(
+              paymentGuidance: Map<String, dynamic>.from(checklist['paymentGuidance'] as Map),
+              strings: s,
+              isBn: isBn,
+            ),
           ],
 
           // Verification Footer (Source Name, Link & Last Verification Date)

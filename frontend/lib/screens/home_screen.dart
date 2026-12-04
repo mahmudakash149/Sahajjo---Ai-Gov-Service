@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
+import 'admin_records_screen.dart';
 import 'ask_question_screen.dart';
 import 'catalog_screen.dart';
 import 'personal_plan_screen.dart';
+import 'profile_screen.dart';
 import 'request_input_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -53,7 +55,9 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       const CatalogScreen(),
       const PersonalPlanScreen(),
+      if (auth.isAdmin) const AdminRecordsScreen(),
     ];
+    final safeIndex = _currentIndex >= pages.length ? 0 : _currentIndex;
 
     return Scaffold(
       appBar: AppBar(
@@ -92,13 +96,24 @@ class _HomeScreenState extends State<HomeScreen> {
               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
             ),
           ),
+          IconButton(
+            icon: const Icon(Icons.account_circle_outlined, color: Color(0xFF006A4E)),
+            tooltip: s.myProfile,
+            onPressed: () {
+              Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen()));
+            },
+          ),
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert),
             onSelected: (v) {
+              if (v == 'profile') {
+                Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen()));
+              }
               if (v == 'delete') _confirmDelete(context);
               if (v == 'logout') auth.logout();
             },
             itemBuilder: (_) => [
+              PopupMenuItem(value: 'profile', child: Text(s.myProfile)),
               PopupMenuItem(value: 'delete', child: Text(s.deleteAccount)),
               PopupMenuItem(value: 'logout', child: Text(s.logout)),
             ],
@@ -106,11 +121,11 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
       body: IndexedStack(
-        index: _currentIndex,
+        index: safeIndex,
         children: pages,
       ),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _currentIndex,
+        selectedIndex: safeIndex,
         onDestinationSelected: (idx) => setState(() => _currentIndex = idx),
         indicatorColor: const Color(0xFF006A4E).withValues(alpha: 0.15),
         destinations: [
@@ -134,6 +149,12 @@ class _HomeScreenState extends State<HomeScreen> {
             selectedIcon: const Icon(Icons.checklist_rtl, color: Color(0xFF006A4E)),
             label: s.tabMyPlan,
           ),
+          if (auth.isAdmin)
+            NavigationDestination(
+              icon: const Icon(Icons.admin_panel_settings_outlined),
+              selectedIcon: const Icon(Icons.admin_panel_settings, color: Color(0xFF006A4E)),
+              label: s.tabAdmin,
+            ),
         ],
       ),
     );

@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS service_records (
   official_link     VARCHAR(500) NOT NULL,
   verification_date DATE         NOT NULL,
   embedding         JSON         NULL,
+  status            ENUM('active','archived') NOT NULL DEFAULT 'active',
   PRIMARY KEY (id),
   KEY idx_sr_service (service_id),
   CONSTRAINT fk_sr_service FOREIGN KEY (service_id) REFERENCES services (id) ON DELETE CASCADE

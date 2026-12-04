@@ -360,6 +360,102 @@ class ApiService {
     return Map<String, dynamic>.from(res['feedback'] ?? {});
   }
 
+  // FR27 Admin Endpoints
+  Future<List<Map<String, dynamic>>> getAdminRecords(
+    String token, {
+    int? serviceId,
+    String status = 'all',
+    String query = '',
+  }) async {
+    final params = <String, String>{'status': status};
+    if (serviceId != null) params['serviceId'] = '$serviceId';
+    if (query.trim().isNotEmpty) params['q'] = query.trim();
+    final res = await _send(() => http.get(
+          _u('/admin/records').replace(queryParameters: params),
+          headers: {'Authorization': 'Bearer $token'},
+        ));
+    return (res['records'] as List? ?? []).map((e) => Map<String, dynamic>.from(e)).toList();
+  }
+
+  Future<Map<String, dynamic>> createAdminRecord(
+    String token,
+    Map<String, dynamic> payload,
+  ) async =>
+      _send(() => http.post(
+            _u('/admin/records'),
+            headers: {..._json, 'Authorization': 'Bearer $token'},
+            body: jsonEncode(payload),
+          ));
+
+  Future<Map<String, dynamic>> updateAdminRecord(
+    String token,
+    dynamic id,
+    Map<String, dynamic> payload,
+  ) async =>
+      _send(() => http.put(
+            _u('/admin/records/$id'),
+            headers: {..._json, 'Authorization': 'Bearer $token'},
+            body: jsonEncode(payload),
+          ));
+
+  Future<Map<String, dynamic>> setAdminRecordStatus(
+    String token,
+    dynamic id,
+    String status,
+  ) async =>
+      _send(() => http.patch(
+            _u('/admin/records/$id/archive'),
+            headers: {..._json, 'Authorization': 'Bearer $token'},
+            body: jsonEncode({'status': status}),
+          ));
+
+  Future<List<Map<String, dynamic>>> getAdminFeedback(String token) async {
+    final res = await _send(() => http.get(
+          _u('/admin/feedback'),
+          headers: {'Authorization': 'Bearer $token'},
+        ));
+    return (res['feedback'] as List? ?? []).map((e) => Map<String, dynamic>.from(e)).toList();
+  }
+
+  Future<Map<String, dynamic>> reviewAdminFeedback(token, dynamic id) async =>
+      _send(() => http.patch(
+            _u('/admin/feedback/$id'),
+            headers: {..._json, 'Authorization': 'Bearer $token'},
+            body: jsonEncode({'status': 'reviewed'}),
+          ));
+
+  Future<Map<String, dynamic>> getAdminUsers(String token) async =>
+      _send(() => http.get(
+            _u('/admin/users'),
+            headers: {'Authorization': 'Bearer $token'},
+          ));
+
+  Future<Map<String, dynamic>> updateProfile(
+    String token, {
+    required String fullName,
+    required String phone,
+    String? email,
+    required String preferredLanguage,
+    String? currentPassword,
+    String? newPassword,
+    String? confirmNewPassword,
+  }) async =>
+      _send(() => http.patch(
+            _u('/auth/me'),
+            headers: {..._json, 'Authorization': 'Bearer $token'},
+            body: jsonEncode({
+              'fullName': fullName,
+              'phone': phone,
+              'email': email ?? '',
+              'preferredLanguage': preferredLanguage,
+              if (newPassword != null && newPassword.isNotEmpty) ...{
+                'currentPassword': currentPassword ?? '',
+                'newPassword': newPassword,
+                'confirmNewPassword': confirmNewPassword ?? '',
+              },
+            }),
+          ));
+
   // ── FR16-FR19: Personal Plan, Progress Tracking, Next Action & Reminders ──
 
   Future<Map<String, dynamic>> generatePlan(

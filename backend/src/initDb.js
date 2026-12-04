@@ -1,10 +1,16 @@
+const bcrypt = require('bcryptjs');
 const pool = require('./db');
+const config = require('./config');
 const {
   VERIFIED_DOCUMENTS,
   VERIFIED_FEES,
   VERIFIED_OFFICES,
   VERIFIED_SERVICE_OFFICES,
 } = require('./data/verifiedChecklistData');
+const {
+  VERIFIED_PREREQUISITES,
+  VERIFIED_PAYMENT_GUIDANCE,
+} = require('./data/verifiedGuidanceExtras');
 const { VERIFIED_SERVICE_RECORDS } = require('./data/verifiedKnowledgeBase');
 
 const CREATE_USERS_TABLE = `
@@ -171,8 +177,52 @@ CREATE TABLE IF NOT EXISTS service_records (
   official_link     VARCHAR(500) NOT NULL,
   verification_date DATE         NOT NULL,
   embedding         JSON         NULL,
+  status            ENUM('active','archived') NOT NULL DEFAULT 'active',
   PRIMARY KEY (id),
   KEY idx_sr_service (service_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+`;
+
+const CREATE_PREREQUISITES_TABLE = `
+CREATE TABLE IF NOT EXISTS service_prerequisites (
+  id                      INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  service_id              INT UNSIGNED NOT NULL,
+  case_type               ENUM('all','new','correction','renewal') NOT NULL DEFAULT 'all',
+  prerequisite_service_id INT UNSIGNED NOT NULL,
+  step_order              INT UNSIGNED NOT NULL DEFAULT 1,
+  title_bn                VARCHAR(255) NOT NULL,
+  title_en                VARCHAR(255) NOT NULL,
+  reason_bn               VARCHAR(500) NOT NULL,
+  reason_en               VARCHAR(500) NOT NULL,
+  required_doc_bn         VARCHAR(300) NOT NULL,
+  required_doc_en         VARCHAR(300) NOT NULL,
+  official_link           VARCHAR(500) NOT NULL,
+  PRIMARY KEY (id),
+  KEY idx_sp_service_case (service_id, case_type)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+`;
+
+const CREATE_PAYMENT_GUIDANCE_TABLE = `
+CREATE TABLE IF NOT EXISTS payment_guidance (
+  id                       INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  service_id               INT UNSIGNED NOT NULL,
+  case_type                ENUM('all','new','correction','renewal') NOT NULL DEFAULT 'all',
+  fee_breakdown_bn         JSON         NOT NULL,
+  fee_breakdown_en         JSON         NOT NULL,
+  payment_methods_bn       JSON         NOT NULL,
+  payment_methods_en       JSON         NOT NULL,
+  payment_steps_bn         JSON         NOT NULL,
+  payment_steps_en         JSON         NOT NULL,
+  status_check_label_bn    VARCHAR(255) NOT NULL,
+  status_check_label_en    VARCHAR(255) NOT NULL,
+  status_check_url         VARCHAR(500) NOT NULL,
+  troubleshooting_bn       VARCHAR(600) NOT NULL,
+  troubleshooting_en       VARCHAR(600) NOT NULL,
+  source_name              VARCHAR(150) NOT NULL,
+  source_link              VARCHAR(500) NOT NULL,
+  last_verified_at         DATE         NOT NULL,
+  PRIMARY KEY (id),
+  KEY idx_pg_service_case (service_id, case_type)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 `;
 
@@ -440,6 +490,13 @@ async function initDatabase() {
     await ensurePlansTables();
 
     if (await tableExists('service_records')) {
+      try {
+        await pool.execute(
+          "ALTER TABLE service_records ADD COLUMN status ENUM('active','archived') NOT NULL DEFAULT 'active'"
+        );
+      } catch (_) {
+        // Column already exists or user lacks ALTER privilege
+      }
       const [srRows] = await pool.execute('SELECT COUNT(*) AS count FROM service_records');
       if (srRows[0].count < VERIFIED_SERVICE_RECORDS.length) {
         for (const r of VERIFIED_SERVICE_RECORDS) {
@@ -451,7 +508,77 @@ async function initDatabase() {
       }
     }
 
+    // 8. Ensure FR28 prerequisites & FR29 payment guidance tables
+    await ensureTable('service_prerequisites', CREATE_PREREQUISITES_TABLE);
+    await ensureTable('payment_guidance', CREATE_PAYMENT_GUIDANCE_TABLE);
+
+    if (await tableExists('service_prerequisites')) {
+      const [spRows] = await pool.execute('SELECT COUNT(*) AS count FROM service_prerequisites');
+      if (spRows[0].count === 0) {
+        for (const p of VERIFIED_PREREQUISITES) {
+          await pool.execute(
+            `INSERT IGNORE INTO service_prerequisites
+             (id, service_id, case_type, prerequisite_service_id, step_order, title_bn, title_en, reason_bn, reason_en, required_doc_bn, required_doc_en, official_link)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [p.id, p.serviceId, p.caseType, p.prerequisiteServiceId, p.stepOrder, p.titleBn, p.titleEn, p.reasonBn, p.reasonEn, p.requiredDocBn, p.requiredDocEn, p.officialLink]
+          );
+        }
+      }
+    }
+
+    if (await tableExists('payment_guidance')) {
+      const [pgRows] = await pool.execute('SELECT COUNT(*) AS count FROM payment_guidance');
+      if (pgRows[0].count === 0) {
+        for (const g of VERIFIED_PAYMENT_GUIDANCE) {
+          await pool.execute(
+            `INSERT IGNORE INTO payment_guidance
+             (service_id, case_type, fee_breakdown_bn, fee_breakdown_en, payment_methods_bn, payment_methods_en, payment_steps_bn, payment_steps_en, status_check_label_bn, status_check_label_en, status_check_url, troubleshooting_bn, troubleshooting_en, source_name, source_link, last_verified_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [
+              g.serviceId,
+              g.caseType,
+              JSON.stringify(g.feeBreakdownBn),
+              JSON.stringify(g.feeBreakdownEn),
+              JSON.stringify(g.paymentMethods),
+              JSON.stringify(g.paymentMethodsEn),
+              JSON.stringify(g.paymentStepsBn),
+              JSON.stringify(g.paymentStepsEn),
+              g.statusCheckLabelBn,
+              g.statusCheckLabelEn,
+              g.statusCheckUrl,
+              g.troubleshootingBn,
+              g.troubleshootingEn,
+              g.sourceName,
+              g.sourceLink,
+              g.lastVerifiedAt,
+            ]
+          );
+        }
+      }
+    }
+
     console.log('[initDb] Database schema and tables verified successfully.');
+
+    // 9. Optional configurable Admin account seeding (via backend/.env)
+    const adminPhone = (process.env.ADMIN_PHONE || '').trim();
+    const adminPassword = (process.env.ADMIN_PASSWORD || '').trim();
+    if (adminPhone && adminPassword && (await tableExists('users'))) {
+      const adminName = (process.env.ADMIN_FULL_NAME || 'Sahajjo Admin').trim();
+      const adminEmail = (process.env.ADMIN_EMAIL || '').trim() || null;
+      const [existing] = await pool.execute('SELECT id, role FROM users WHERE phone = ? LIMIT 1', [adminPhone]);
+      if (existing.length === 0) {
+        const hash = await bcrypt.hash(adminPassword, config.bcryptRounds);
+        await pool.execute(
+          `INSERT INTO users (full_name, phone, email, password_hash, preferred_language, role, consent_given_at)
+           VALUES (?, ?, ?, ?, 'bn', 'admin', UTC_TIMESTAMP())`,
+          [adminName, adminPhone, adminEmail, hash]
+        );
+        console.log(`[initDb] Seeded admin account (${adminPhone}).`);
+      } else if (existing[0].role !== 'admin') {
+        await pool.execute("UPDATE users SET role = 'admin' WHERE id = ?", [existing[0].id]);
+      }
+    }
+
     return true;
   } catch (err) {
     console.warn('[initDb] Database initialization warning:', err.message);

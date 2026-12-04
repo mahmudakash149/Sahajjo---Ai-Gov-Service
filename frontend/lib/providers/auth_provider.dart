@@ -18,6 +18,7 @@ class AuthProvider extends ChangeNotifier {
 
   bool get initialising => _initialising;
   bool get isAuthenticated => _token != null && _user != null;
+  bool get isAdmin => _user != null && _user!['role'] == 'admin';
   Map<String, dynamic>? get user => _user;
   String get lang => _lang;
   S get s => S(_lang);
@@ -206,6 +207,73 @@ class AuthProvider extends ChangeNotifier {
       requestId,
       requiredDocuments: requiredDocuments,
     );
+  }
+
+  // FR27 Admin Methods
+  Future<List<Map<String, dynamic>>> fetchAdminRecords({
+    int? serviceId,
+    String status = 'all',
+    String query = '',
+  }) async {
+    if (_token == null) return [];
+    return await _api.getAdminRecords(_token!, serviceId: serviceId, status: status, query: query);
+  }
+
+  Future<Map<String, dynamic>> createAdminRecord(Map<String, dynamic> payload) async {
+    if (_token == null) throw ApiException('Not authenticated');
+    return await _api.createAdminRecord(_token!, payload);
+  }
+
+  Future<Map<String, dynamic>> updateAdminRecord(dynamic id, Map<String, dynamic> payload) async {
+    if (_token == null) throw ApiException('Not authenticated');
+    return await _api.updateAdminRecord(_token!, id, payload);
+  }
+
+  Future<Map<String, dynamic>> setAdminRecordStatus(dynamic id, String status) async {
+    if (_token == null) throw ApiException('Not authenticated');
+    return await _api.setAdminRecordStatus(_token!, id, status);
+  }
+
+  Future<List<Map<String, dynamic>>> fetchAdminFeedback() async {
+    if (_token == null) return [];
+    return await _api.getAdminFeedback(_token!);
+  }
+
+  Future<Map<String, dynamic>> reviewAdminFeedback(dynamic id) async {
+    if (_token == null) throw ApiException('Not authenticated');
+    return await _api.reviewAdminFeedback(_token!, id);
+  }
+
+  Future<Map<String, dynamic>> fetchAdminUsers() async {
+    if (_token == null) return {'summary': {}, 'users': []};
+    return await _api.getAdminUsers(_token!);
+  }
+
+  Future<void> updateProfile({
+    required String fullName,
+    required String phone,
+    String? email,
+    required String preferredLanguage,
+    String? currentPassword,
+    String? newPassword,
+    String? confirmNewPassword,
+  }) async {
+    if (_token == null) throw ApiException('Not authenticated');
+    final res = await _api.updateProfile(
+      _token!,
+      fullName: fullName.trim(),
+      phone: phone.trim(),
+      email: email?.trim(),
+      preferredLanguage: preferredLanguage,
+      currentPassword: currentPassword,
+      newPassword: newPassword,
+      confirmNewPassword: confirmNewPassword,
+    );
+    if (res['user'] is Map) {
+      _user = Map<String, dynamic>.from(res['user'] as Map);
+      _lang = _user?['preferredLanguage']?.toString() ?? preferredLanguage;
+      notifyListeners();
+    }
   }
 
   /// FR16-FR19: Personal Plan, Progress Tracking, Next Action & Reminders
