@@ -118,3 +118,42 @@ INSERT IGNORE INTO service_offices (service_id, office_id) VALUES
   (3, 3),
   (4, 4),
   (5, 5);
+
+CREATE TABLE IF NOT EXISTS service_prerequisites (
+  id                      INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  service_id              INT UNSIGNED NOT NULL,
+  case_type               ENUM('all','new','correction','renewal') NOT NULL DEFAULT 'all',
+  prerequisite_service_id INT UNSIGNED NOT NULL,
+  step_order              INT UNSIGNED NOT NULL DEFAULT 1,
+  title_bn                VARCHAR(255) NOT NULL,
+  title_en                VARCHAR(255) NOT NULL,
+  reason_bn               VARCHAR(500) NOT NULL,
+  reason_en               VARCHAR(500) NOT NULL,
+  required_doc_bn         VARCHAR(300) NOT NULL,
+  required_doc_en         VARCHAR(300) NOT NULL,
+  official_link           VARCHAR(500) NOT NULL,
+  PRIMARY KEY (id),
+  KEY idx_sp_service_case (service_id, case_type)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS payment_guidance (
+  id                       INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  service_id               INT UNSIGNED NOT NULL,
+  case_type                ENUM('all','new','correction','renewal') NOT NULL DEFAULT 'all',
+  fee_breakdown_bn         JSON         NOT NULL,
+  fee_breakdown_en         JSON         NOT NULL,
+  payment_methods_bn       JSON         NOT NULL,
+  payment_methods_en       JSON         NOT NULL,
+  payment_steps_bn         JSON         NOT NULL,
+  payment_steps_en         JSON         NOT NULL,
+  status_check_label_bn    VARCHAR(255) NOT NULL,
+  status_check_label_en    VARCHAR(255) NOT NULL,
+  status_check_url         VARCHAR(500) NOT NULL,
+  troubleshooting_bn       VARCHAR(600) NOT NULL,
+  troubleshooting_en       VARCHAR(600) NOT NULL,
+  source_name              VARCHAR(150) NOT NULL,
+  source_link              VARCHAR(500) NOT NULL,
+  last_verified_at         DATE         NOT NULL,
+  PRIMARY KEY (id),
+  KEY idx_pg_service_case (service_id, case_type)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
