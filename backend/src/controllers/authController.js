@@ -116,6 +116,63 @@ async function me(req, res, next) {
   }
 }
 
+async function updateProfile(req, res, next) {
+  try {
+    const userId = req.user.id;
+    const { fullName, phone, preferredLanguage, currentPassword, newPassword } = req.body;
+    const email = req.body.email ? String(req.body.email).trim() : null;
+
+    const [currentRows] = await pool.execute('SELECT * FROM users WHERE id = ?', [userId]);
+    if (!currentRows.length) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+    const existingUser = currentRows[0];
+
+    const [dupes] = await pool.execute(
+      'SELECT id, phone, email FROM users WHERE id <> ? AND (phone = ? OR (? IS NOT NULL AND email = ?)) LIMIT 1',
+      [userId, phone, email, email]
+    );
+    if (dupes.length) {
+      const field = dupes[0].phone === phone ? 'phone' : 'email';
+      return res.status(409).json({
+        message: `This ${field} is already used by another account`,
+        errors: { [field]: `This ${field} is already registered` },
+      });
+    }
+
+    let nextPasswordHash = existingUser.password_hash;
+    if (newPassword) {
+      if (!currentPassword) {
+        return res.status(400).json({ message: 'Current password is required to set a new password' });
+      }
+      const ok = await bcrypt.compare(String(currentPassword), existingUser.password_hash);
+      if (!ok) {
+        return res.status(401).json({ message: 'Current password is incorrect' });
+      }
+      nextPasswordHash = await bcrypt.hash(String(newPassword), config.bcryptRounds);
+    }
+
+    const nextLang = preferredLanguage || existingUser.preferred_language || 'bn';
+    await pool.execute(
+      `UPDATE users
+       SET full_name = ?, phone = ?, email = ?, preferred_language = ?, password_hash = ?
+       WHERE id = ?`,
+      [fullName.trim(), phone, email, nextLang, nextPasswordHash, userId]
+    );
+
+    const [updatedRows] = await pool.execute('SELECT * FROM users WHERE id = ?', [userId]);
+    return res.json({
+      message: 'Profile updated successfully',
+      user: publicUser(updatedRows[0]),
+    });
+  } catch (err) {
+    if (err.code === 'ER_DUP_ENTRY') {
+      return res.status(409).json({ message: 'Phone or email is already in use' });
+    }
+    return next(err);
+  }
+}
+
 // FR-03: complete deletion control for the citizen.
 async function deleteAccount(req, res, next) {
   try {
@@ -392,6 +449,7 @@ module.exports = {
   register,
   login,
   me,
+  updateProfile,
   deleteAccount,
   sendOtp,
   verifyOtp,

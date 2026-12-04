@@ -107,6 +107,38 @@ const resetPasswordRules = [
     .withMessage('Passwords do not match'),
 ];
 
+const updateProfileRules = [
+  body('fullName')
+    .isString().trim()
+    .isLength({ min: 2, max: 100 }).withMessage('Full name must be 2-100 characters')
+    .matches(/^[\p{L}\p{M}][\p{L}\p{M}\s.'-]*$/u).withMessage('Full name contains invalid characters'),
+  body('phone')
+    .isString().withMessage('Phone is required')
+    .customSanitizer(normalizePhone)
+    .matches(BD_PHONE).withMessage('Enter a valid Bangladeshi mobile number (01XXXXXXXXX)'),
+  body('email')
+    .optional({ values: 'falsy' })
+    .isString().trim()
+    .isEmail().withMessage('Enter a valid email address')
+    .isLength({ max: 254 })
+    .normalizeEmail({ gmail_remove_dots: false }),
+  body('preferredLanguage')
+    .optional()
+    .isIn(['bn', 'en']).withMessage('Language must be bn or en'),
+  body('newPassword')
+    .optional({ values: 'falsy' })
+    .isString()
+    .isLength({ min: 8, max: 72 }).withMessage('Password must be 8-72 characters')
+    .matches(/[a-z]/).withMessage('Password needs a lowercase letter')
+    .matches(/[A-Z]/).withMessage('Password needs an uppercase letter')
+    .matches(/\d/).withMessage('Password needs a digit')
+    .matches(/[^A-Za-z0-9]/).withMessage('Password needs a special character'),
+  body('confirmNewPassword')
+    .optional({ values: 'falsy' })
+    .custom((v, { req }) => !req.body.newPassword || v === req.body.newPassword)
+    .withMessage('Passwords do not match'),
+];
+
 function validate(req, res, next) {
   const result = validationResult(req);
   if (result.isEmpty()) return next();
@@ -124,6 +156,7 @@ module.exports = {
   verifyOtpRules,
   verifyResetOtpRules,
   resetPasswordRules,
+  updateProfileRules,
   validate,
   normalizePhone,
   BD_PHONE,
