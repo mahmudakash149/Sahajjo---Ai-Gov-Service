@@ -16,4 +16,11 @@ function requireAuth(req, res, next) {
   }
 }
 
-module.exports = { requireAuth };
+function requireAdmin(req, res, next) {
+  if (!req.user || req.user.role !== 'admin') {
+    return res.status(403).json({ message: 'Administrator access required' });
+  }
+  return next();
+}
+
+module.exports = { requireAuth, requireAdmin };
