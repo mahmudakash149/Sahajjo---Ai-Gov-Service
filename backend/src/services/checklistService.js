@@ -5,6 +5,10 @@ const {
   VERIFIED_OFFICES,
   VERIFIED_SERVICE_OFFICES,
 } = require('../data/verifiedChecklistData');
+const {
+  VERIFIED_PREREQUISITES,
+  VERIFIED_PAYMENT_GUIDANCE,
+} = require('../data/verifiedGuidanceExtras');
 
 /**
  * Infer case_type ('new' | 'correction' | 'renewal') from follow-up answers and request text (FR7).
@@ -155,6 +159,151 @@ function queryFallbackStore(serviceId, caseType, language) {
   return { docs, fees, offices };
 }
 
+function parseJsonArray(val) {
+  if (Array.isArray(val)) return val;
+  if (typeof val === 'string') {
+    try {
+      const parsed = JSON.parse(val);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
+
+function mapPrerequisite(row, language) {
+  const isBn = language === 'bn';
+  return {
+    id: row.id,
+    serviceId: Number(row.service_id ?? row.serviceId),
+    caseType: row.case_type ?? row.caseType ?? 'all',
+    prerequisiteServiceId: Number(row.prerequisite_service_id ?? row.prerequisiteServiceId),
+    stepOrder: Number(row.step_order ?? row.stepOrder ?? 1),
+    title: isBn ? (row.title_bn ?? row.titleBn) : (row.title_en ?? row.titleEn),
+    titleBn: row.title_bn ?? row.titleBn,
+    titleEn: row.title_en ?? row.titleEn,
+    reason: isBn ? (row.reason_bn ?? row.reasonBn) : (row.reason_en ?? row.reasonEn),
+    reasonBn: row.reason_bn ?? row.reasonBn,
+    reasonEn: row.reason_en ?? row.reasonEn,
+    requiredDoc: isBn ? (row.required_doc_bn ?? row.requiredDocBn) : (row.required_doc_en ?? row.requiredDocEn),
+    requiredDocBn: row.required_doc_bn ?? row.requiredDocBn,
+    requiredDocEn: row.required_doc_en ?? row.requiredDocEn,
+    officialLink: row.official_link ?? row.officialLink,
+  };
+}
+
+function mapPaymentGuidance(row, language) {
+  if (!row) return null;
+  const isBn = language === 'bn';
+  const breakdownBn = parseJsonArray(row.fee_breakdown_bn ?? row.feeBreakdownBn);
+  const breakdownEn = parseJsonArray(row.fee_breakdown_en ?? row.feeBreakdownEn);
+  const methodsBn = parseJsonArray(row.payment_methods_bn ?? row.paymentMethods);
+  const methodsEn = parseJsonArray(row.payment_methods_en ?? row.paymentMethodsEn);
+  const stepsBn = parseJsonArray(row.payment_steps_bn ?? row.paymentStepsBn);
+  const stepsEn = parseJsonArray(row.payment_steps_en ?? row.paymentStepsEn);
+
+  return {
+    serviceId: Number(row.service_id ?? row.serviceId),
+    caseType: row.case_type ?? row.caseType ?? 'all',
+    feeBreakdown: isBn ? breakdownBn : breakdownEn,
+    feeBreakdownBn: breakdownBn,
+    feeBreakdownEn: breakdownEn,
+    paymentMethods: isBn ? methodsBn : methodsEn,
+    paymentMethodsBn: methodsBn,
+    paymentMethodsEn: methodsEn,
+    paymentSteps: isBn ? stepsBn : stepsEn,
+    paymentStepsBn: stepsBn,
+    paymentStepsEn: stepsEn,
+    statusCheckLabel: isBn
+      ? (row.status_check_label_bn ?? row.statusCheckLabelBn)
+      : (row.status_check_label_en ?? row.statusCheckLabelEn),
+    statusCheckUrl: row.status_check_url ?? row.statusCheckUrl,
+    troubleshooting: isBn
+      ? (row.troubleshooting_bn ?? row.troubleshootingBn)
+      : (row.troubleshooting_en ?? row.troubleshootingEn),
+    troubleshootingBn: row.troubleshooting_bn ?? row.troubleshootingBn,
+    troubleshootingEn: row.troubleshooting_en ?? row.troubleshootingEn,
+    sourceName: row.source_name ?? row.sourceName,
+    sourceLink: row.source_link ?? row.sourceLink,
+    lastVerifiedAt: formatDate(row.last_verified_at ?? row.lastVerifiedAt),
+  };
+}
+
+function getFallbackPrerequisites(serviceId, caseType = 'new', language = 'bn') {
+  const sid = Number(serviceId) || 0;
+  if (sid <= 0) return [];
+  const normalizedCase = ['new', 'correction', 'renewal'].includes(caseType) ? caseType : 'new';
+  return VERIFIED_PREREQUISITES
+    .filter((p) => p.serviceId === sid && (p.caseType === normalizedCase || p.caseType === 'all'))
+    .sort((a, b) => a.stepOrder - b.stepOrder || a.id - b.id)
+    .map((p) => mapPrerequisite(p, language));
+}
+
+function getFallbackPaymentGuidance(serviceId, caseType = 'new', language = 'bn') {
+  const sid = Number(serviceId) || 0;
+  if (sid <= 0) return null;
+  const normalizedCase = ['new', 'correction', 'renewal'].includes(caseType) ? caseType : 'new';
+  const exact = VERIFIED_PAYMENT_GUIDANCE.find(
+    (g) => g.serviceId === sid && g.caseType === normalizedCase
+  );
+  const match = exact || VERIFIED_PAYMENT_GUIDANCE.find((g) => g.serviceId === sid && g.caseType === 'all');
+  return match ? mapPaymentGuidance(match, language) : null;
+}
+
+/**
+ * FR28: Retrieve ordered cross-service prerequisites from MySQL or offline fallback.
+ */
+async function getPrerequisites(serviceId, caseType = 'new', language = 'bn') {
+  const sid = Number(serviceId) || 0;
+  if (sid <= 0) return [];
+  const normalizedCase = ['new', 'correction', 'renewal'].includes(caseType) ? caseType : 'new';
+  try {
+    const [rows] = await pool.execute(
+      `SELECT id, service_id, case_type, prerequisite_service_id, step_order,
+              title_bn, title_en, reason_bn, reason_en, required_doc_bn, required_doc_en, official_link
+       FROM service_prerequisites
+       WHERE service_id = ? AND case_type IN (?, 'all')
+       ORDER BY step_order ASC, id ASC`,
+      [sid, normalizedCase]
+    );
+    if (rows && rows.length > 0) {
+      return rows.map((r) => mapPrerequisite(r, language));
+    }
+  } catch {
+    // Offline / table not created -> verified fallback
+  }
+  return getFallbackPrerequisites(sid, normalizedCase, language);
+}
+
+/**
+ * FR29: Retrieve verified fee breakdown, payment methods, steps & troubleshooting (online or offline).
+ */
+async function getPaymentGuidance(serviceId, caseType = 'new', language = 'bn') {
+  const sid = Number(serviceId) || 0;
+  if (sid <= 0) return null;
+  const normalizedCase = ['new', 'correction', 'renewal'].includes(caseType) ? caseType : 'new';
+  try {
+    const [rows] = await pool.execute(
+      `SELECT service_id, case_type, fee_breakdown_bn, fee_breakdown_en,
+              payment_methods_bn, payment_methods_en, payment_steps_bn, payment_steps_en,
+              status_check_label_bn, status_check_label_en, status_check_url,
+              troubleshooting_bn, troubleshooting_en, source_name, source_link, last_verified_at
+       FROM payment_guidance
+       WHERE service_id = ? AND case_type IN (?, 'all')
+       ORDER BY (case_type = ?) DESC, id ASC
+       LIMIT 1`,
+      [sid, normalizedCase, normalizedCase]
+    );
+    if (rows && rows.length > 0) {
+      return mapPaymentGuidance(rows[0], language);
+    }
+  } catch {
+    // Offline / table not created -> verified fallback
+  }
+  return getFallbackPaymentGuidance(sid, normalizedCase, language);
+}
+
 /**
  * FR7: Generate verified document, fee, and office checklist from the verified database.
  * UC-05 Alt Flow 9a: If no verified records exist for the service/case, returns isVerified: false
@@ -176,6 +325,8 @@ async function getVerifiedChecklist(serviceId, caseType = 'new', language = 'bn'
       documents: [],
       fees: [],
       offices: [],
+      prerequisites: [],
+      paymentGuidance: null,
       verification: {
         isVerified: false,
         sourceName: null,
@@ -227,6 +378,8 @@ async function getVerifiedChecklist(serviceId, caseType = 'new', language = 'bn'
 
   const isVerified = docs.length > 0 && fees.length > 0;
   const primaryFee = fees[0] || null;
+  const prerequisites = await getPrerequisites(sid, normalizedCase, language);
+  const paymentGuidance = await getPaymentGuidance(sid, normalizedCase, language);
 
   return {
     serviceId: sid,
@@ -240,6 +393,8 @@ async function getVerifiedChecklist(serviceId, caseType = 'new', language = 'bn'
     documents: isVerified ? docs : [],
     fees: isVerified ? fees : [],
     offices: isVerified ? offices : [],
+    prerequisites,
+    paymentGuidance,
     verification: {
       isVerified,
       sourceName: isVerified && primaryFee ? primaryFee.sourceName : null,
@@ -252,4 +407,8 @@ async function getVerifiedChecklist(serviceId, caseType = 'new', language = 'bn'
 module.exports = {
   inferCaseType,
   getVerifiedChecklist,
+  getPrerequisites,
+  getPaymentGuidance,
+  getFallbackPrerequisites,
+  getFallbackPaymentGuidance,
 };

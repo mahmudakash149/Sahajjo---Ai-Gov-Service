@@ -1,4 +1,8 @@
 const pool = require('../db');
+const {
+  getFallbackPrerequisites,
+  getFallbackPaymentGuidance,
+} = require('../services/checklistService');
 
 // Escape LIKE wildcards so a user typing "%" or "_" searches for the literal character.
 const escapeLike = (s) => s.replace(/[\\%_]/g, '\\$&');
@@ -428,14 +432,27 @@ const SERVICE_GUIDELINES = {
   },
 };
 
-// Attaches comprehensive guidelines (New Application + Correction) to a service object
+// Attaches comprehensive guidelines (New Application + Correction), FR28 prerequisites, and FR29 payment guidance
 function attachGuidelines(svc) {
   const guide = SERVICE_GUIDELINES[svc.id] || null;
+  const prereqsNewBn = getFallbackPrerequisites(svc.id, 'new', 'bn');
+  const prereqsNewEn = getFallbackPrerequisites(svc.id, 'new', 'en');
+  const prereqsCorrBn = getFallbackPrerequisites(svc.id, 'correction', 'bn');
+  const prereqsCorrEn = getFallbackPrerequisites(svc.id, 'correction', 'en');
+  const payBn = getFallbackPaymentGuidance(svc.id, 'new', 'bn');
+  const payEn = getFallbackPaymentGuidance(svc.id, 'new', 'en');
   return {
     ...svc,
     portalUrl: guide?.portalUrl || '',
     tipsBn: guide?.tipsBn || '',
     tipsEn: guide?.tipsEn || '',
+    prerequisites: {
+      newBn: prereqsNewBn,
+      newEn: prereqsNewEn,
+      correctionBn: prereqsCorrBn,
+      correctionEn: prereqsCorrEn,
+    },
+    paymentGuidance: payBn || payEn ? { bn: payBn, en: payEn } : null,
     guidelines: guide
       ? {
           newApplication: guide.newApplication,
@@ -594,11 +611,8 @@ async function listServices(req, res, next) {
       ),
     });
   } catch (err) {
-    if (err.code === 'ER_NO_SUCH_TABLE') {
-      console.warn('[Service Catalog] MySQL tables not found. Serving built-in default catalog.');
-      return res.json({ services: filterFallback(q) });
-    }
-    return next(err);
+    console.warn('[Service Catalog] DB unavailable, serving built-in offline catalog:', err.message);
+    return res.json({ services: filterFallback(q) });
   }
 }
 
