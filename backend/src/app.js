@@ -7,6 +7,7 @@ const requestRoutes = require('./routes/requests');
 const documentRoutes = require('./routes/documents');
 const qaRoutes = require('./routes/qa');
 const adminRoutes = require('./routes/admin');
+const planRoutes = require('./routes/plans');
 
 const app = express();
 
@@ -22,6 +23,7 @@ app.use('/api/requests', requestRoutes);
 app.use('/api/documents', documentRoutes);
 app.use('/api/qa', qaRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/plans', planRoutes);
 
 app.use((_req, res) => res.status(404).json({ message: 'Not found' }));
 

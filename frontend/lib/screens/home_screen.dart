@@ -5,6 +5,7 @@ import '../services/api_service.dart';
 import 'admin_records_screen.dart';
 import 'ask_question_screen.dart';
 import 'catalog_screen.dart';
+import 'personal_plan_screen.dart';
 import 'profile_screen.dart';
 import 'request_input_screen.dart';
 
@@ -53,6 +54,7 @@ class _HomeScreenState extends State<HomeScreen> {
         onOpenCatalog: () => setState(() => _currentIndex = 2),
       ),
       const CatalogScreen(),
+      const PersonalPlanScreen(),
       if (auth.isAdmin) const AdminRecordsScreen(),
     ];
     final safeIndex = _currentIndex >= pages.length ? 0 : _currentIndex;
@@ -141,6 +143,11 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: const Icon(Icons.grid_view_outlined),
             selectedIcon: const Icon(Icons.grid_view_rounded, color: Color(0xFF006A4E)),
             label: s.tabCatalog,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.checklist_rtl_outlined),
+            selectedIcon: const Icon(Icons.checklist_rtl, color: Color(0xFF006A4E)),
+            label: s.tabMyPlan,
           ),
           if (auth.isAdmin)
             NavigationDestination(

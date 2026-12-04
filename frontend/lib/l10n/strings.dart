@@ -226,4 +226,22 @@ class S {
   String get serviceHistory => _t('পূর্বে নেওয়া সেবাসমূহ', 'Previously Used Services');
   String get noServiceHistory => _t('এখনো কোনো সেবা নেওয়া হয়নি।', 'No services used yet.');
   String get currentPasswordLabel => _t('বর্তমান পাসওয়ার্ড (পাসওয়ার্ড বদলাতে চাইলে)', 'Current password (if changing password)');
+
+  // Personal Plan, Progress Tracking, Next Action & Reminders
+  String get tabMyPlan => _t('পরিকল্পনা', 'My Plan');
+  String get myPlanTitle => _t('ব্যক্তিগত কর্মপরিকল্পনা', 'Personal Action Plan');
+  String get myPlanSubtitle => _t('ধাপে ধাপে প্রস্তুতি, অগ্রগতি ও রিমাইন্ডার', 'Step-by-step preparation, progress & reminders');
+  String get viewPlanBtn => _t('ধাপে ধাপে পরিকল্পনা দেখুন', 'View Step-by-Step Plan');
+  String get noPlansYet => _t('এখনও কোনো পরিকল্পনা তৈরি হয়নি। সেবা অনুরোধ বা কাগজপত্র যাচাই থেকে পরিকল্পনা তৈরি করুন।', 'No personal plan yet. Submit a service request or readiness check to generate one.');
+  String get nextActionLabel => _t('পরবর্তী করণীয়', 'Next Recommended Action');
+  String get progressLabel => _t('সামগ্রিক অগ্রগতি', 'Overall Progress');
+  String get remindersTitle => _t('অপেক্ষমান ধাপের রিমাইন্ডার', 'Pending-Step Reminders');
+  String get notificationsToggle => _t('পুশ রিমাইন্ডার চালু রাখুন', 'Enable Push Reminders');
+  String get notificationsInAppNote => _t('নোটিফিকেশন বন্ধ থাকায় রিমাইন্ডার শুধু অ্যাপের ভেতরেই দেখানো হচ্ছে।', 'Notifications are turned off — reminders are shown in-app only.');
+  String get referenceNumberLabel => _t('আবেদনের রেফারেন্স নম্বর (ঐচ্ছিক)', 'Application Reference Number (Optional)');
+  String get referenceNumberHint => _t('সরকারি পোর্টালে আবেদনের পর রেফারেন্স নম্বর লিখুন', 'Enter reference number after applying on official portal');
+  String get saveReferenceBtn => _t('সংরক্ষণ করুন', 'Save');
+  String get referenceSavedMsg => _t('রেফারেন্স নম্বর সংরক্ষিত হয়েছে।', 'Reference number saved.');
+  String get selfSubmitDisclaimer => _t('সহায়তা নোট: সহায়ক অ্যাপ আপনার পক্ষে আবেদন জমা দেয় না; এটি আপনাকে ধাপে ধাপে প্রস্তুত থাকতে ও অগ্রগতি ট্র্যাক করতে সাহায্য করে।', 'Note: Sahajjo does not submit applications for you; it guides your steps and tracks your progress.');
+  String get dependencyBlockedFallback => _t('আগের ধাপ সম্পন্ন না করে এই ধাপটি সম্পন্ন করা যাবে না।', 'Please complete the previous step before marking this step complete.');
 }

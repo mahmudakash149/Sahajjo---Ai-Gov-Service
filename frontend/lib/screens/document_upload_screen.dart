@@ -2,6 +2,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
+import 'personal_plan_screen.dart';
 
 /// Screen for FR11 (Document Upload), FR12 (OCR Extraction),
 /// FR13 (Missing Document Detection), FR14 (Mismatch Check), and FR15 (Readiness Report).
@@ -647,6 +648,34 @@ class _DocumentUploadScreenState extends State<DocumentUploadScreen> {
           if (_readinessReport != null && _uploadedFiles.isNotEmpty) ...[
             const SizedBox(height: 20),
             _buildReadinessReportCard(isBn, _readinessReport!),
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFF006A4E),
+                  side: const BorderSide(color: Color(0xFF006A4E)),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => PersonalPlanScreen(
+                        requestId: widget.requestId,
+                        serviceId: widget.serviceId,
+                        serviceName: widget.serviceName,
+                        uploadedDocs: _uploadedFiles,
+                        readinessReport: _readinessReport,
+                      ),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.checklist_rtl, size: 18),
+                label: Text(s.viewPlanBtn),
+              ),
+            ),
           ],
 
           const SizedBox(height: 30),

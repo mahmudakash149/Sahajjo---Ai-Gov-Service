@@ -7,6 +7,9 @@ dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
 const API_KEY = (process.env.GEMINI_API_KEY || '').trim();
 const MODEL_NAME = 'gemini-3.5-flash-lite';
+// Set OCR_ENGINE=auto to use Gemini Vision first; default 'offline' uses PaddleOCR + Tesseract only.
+const OCR_MODE = (process.env.OCR_ENGINE || 'offline').trim().toLowerCase();
+const USE_GEMINI_OCR = OCR_MODE === 'auto' || OCR_MODE === 'gemini';
 
 function computeReadability(result, docType) {
   if (docType === 'PHOTO') return true;
@@ -26,7 +29,7 @@ function computeReadability(result, docType) {
  * Uses Gemini Vision as primary OCR engine, with Tesseract.js as local fallback.
  */
 async function extractDocumentFields(buffer, mimeType, docType = 'OTHER', language = 'bn') {
-  if (API_KEY && buffer && buffer.length > 0) {
+  if (USE_GEMINI_OCR && API_KEY && buffer && buffer.length > 0) {
     let geminiResult = await extractWithGeminiVision(buffer, mimeType, docType, language);
     if (!geminiResult) {
       await new Promise((r) => setTimeout(r, 800));
@@ -232,9 +235,15 @@ function runPaddleWorker(imagePath, lang = 'en') {
         if (!settled) {
           settled = true;
           cleanup();
+          try {
+            worker.kill();
+          } catch (_) {
+            // ignore
+          }
+          paddleWorker = null;
           reject(new Error('PaddleOCR timeout'));
         }
-      }, 60000);
+      }, 120000);
 
       const onData = (chunk) => {
         paddleBuffer += chunk.toString('utf8');
@@ -488,12 +497,13 @@ function parseBasicFieldsFromText(text) {
   }
 
   const regNoMatch = normalizedText.match(
-    /(?:Reg\.?\s*No|Registration\s*No|রেজি(?:স্ট্রেশন)?\s*নং)\s*[:\-]?\s*([A-Z0-9\-]{5,25})/i
+    /(?:[Rt]eg\.?\s*No|Registration\s*No|রেজি(?:স্ট্রেশন)?\s*নং)\s*[:\-]?\s*([A-Z0-9\-]{5,25})/i
   );
   const labeledIdMatch =
     normalizedText.match(
       /(?:NID\s*No|Birth\s*Registration\s*No|Registration\s*No|Passport\s*No|Licen[cs]e\s*No|ID\s*No|ID|Trade\s*Licen[cs]e\s*No|নিবন্ধন\s*নং|লাইসেন্স\s*নং|পরিচয়পত্র\s*নং)\s*[:\-]?\s*([A-Z0-9\-]{6,20})/i
     ) ||
+    normalizedText.match(/(?:^|\n)\s*[A-Z]?D\s*[:\-]\s*(\d{10,20})\b/i) ||
     normalizedText.match(/\b(?:e-?TIN|TIN)\s*(?:No\.?)?\s*[:\-]\s*([0-9\-]{10,15})\b/i) ||
     normalizedText.match(/(?:^|\n)\s*[-•*.:]*\s*(?:No)\s*[:\-]\s*([A-Z0-9\-]{5,20})/i) ||
     normalizedText.match(/(?:Ref\.?|Rf\.?)\s*No\.?[\s\S]{0,60}?\b([A-Z]{2}\d{4,}[A-Z0-9]*)\b/i) ||
@@ -576,9 +586,16 @@ function parseBasicFieldsFromText(text) {
   };
 }
 
+function warmupPaddleWorker() {
+  if (!USE_GEMINI_OCR || !API_KEY) {
+    ensurePaddleWorker();
+  }
+}
+
 module.exports = {
   extractDocumentFields,
   parseBasicFieldsFromText,
   computeReadability,
   cleanOcrText,
+  warmupPaddleWorker,
 };

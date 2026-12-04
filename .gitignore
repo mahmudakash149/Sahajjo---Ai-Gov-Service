@@ -8,6 +8,7 @@ storage/data/
 backend/database/documents_store.json
 backend/database/service_records_store.json
 backend/database/qa_feedback_store.json
+backend/database/plans_store.json
 backend/python-ocr/.venv/
 backend/ben.traineddata
 backend/eng.traineddata

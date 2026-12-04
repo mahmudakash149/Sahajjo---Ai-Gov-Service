@@ -262,6 +262,65 @@ CREATE TABLE IF NOT EXISTS qa_feedback (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 `;
 
+const CREATE_PLANS_TABLE = `
+CREATE TABLE IF NOT EXISTS personal_plans (
+  id                    BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  request_id            BIGINT UNSIGNED NOT NULL,
+  user_id               BIGINT UNSIGNED NOT NULL,
+  service_id            INT UNSIGNED    NOT NULL,
+  service_name_bn       VARCHAR(150)    NOT NULL,
+  service_name_en       VARCHAR(150)    NOT NULL,
+  case_type             VARCHAR(30)     NOT NULL DEFAULT 'new',
+  progress_percent      TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  reference_number      VARCHAR(100)    NULL,
+  notifications_enabled TINYINT(1)      NOT NULL DEFAULT 1,
+  created_at            TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at            TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_plan_request_user (request_id, user_id),
+  KEY idx_plans_user (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+`;
+
+const CREATE_PLAN_STEPS_TABLE = `
+CREATE TABLE IF NOT EXISTS plan_steps (
+  id                 BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  plan_id            BIGINT UNSIGNED NOT NULL,
+  step_order         INT UNSIGNED    NOT NULL,
+  title_bn           VARCHAR(255)    NOT NULL,
+  title_en           VARCHAR(255)    NOT NULL,
+  description_bn     TEXT            NOT NULL,
+  description_en     TEXT            NOT NULL,
+  portal_url         VARCHAR(500)    NULL,
+  depends_on_step_id BIGINT UNSIGNED NULL,
+  is_completed       TINYINT(1)      NOT NULL DEFAULT 0,
+  completed_at       DATETIME        NULL,
+  due_date           DATE            NULL,
+  PRIMARY KEY (id),
+  KEY idx_steps_plan (plan_id),
+  CONSTRAINT fk_steps_plan FOREIGN KEY (plan_id) REFERENCES personal_plans (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+`;
+
+const CREATE_PLAN_REMINDERS_TABLE = `
+CREATE TABLE IF NOT EXISTS plan_reminders (
+  id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  plan_id     BIGINT UNSIGNED NOT NULL,
+  step_id     BIGINT UNSIGNED NOT NULL,
+  user_id     BIGINT UNSIGNED NOT NULL,
+  message_bn  VARCHAR(500)    NOT NULL,
+  message_en  VARCHAR(500)    NOT NULL,
+  remind_at   DATE            NOT NULL,
+  status      ENUM('pending','acknowledged','dismissed') NOT NULL DEFAULT 'pending',
+  created_at  TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_rem_user (user_id),
+  KEY idx_rem_plan (plan_id),
+  CONSTRAINT fk_rem_plan FOREIGN KEY (plan_id) REFERENCES personal_plans (id) ON DELETE CASCADE,
+  CONSTRAINT fk_rem_step FOREIGN KEY (step_id) REFERENCES plan_steps (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+`;
+
 const SEED_CATEGORIES = [
   [1, 'পরিচয় ও নিবন্ধন', 'Identity & Registration', 'জন্ম, মৃত্যু ও জাতীয় পরিচয়পত্র সংক্রান্ত সেবা', 'Birth, death and national ID services'],
   [2, 'ভ্রমণ ও যানবাহন',  'Travel & Transport',      'পাসপোর্ট ও ড্রাইভিং লাইসেন্স সংক্রান্ত সেবা', 'Passport and driving license services'],
@@ -318,6 +377,13 @@ async function ensureRequestsTable() {
 
 async function ensureDocumentsTable() {
   return ensureTable('request_documents', CREATE_DOCUMENTS_TABLE);
+}
+
+async function ensurePlansTables() {
+  const p = await ensureTable('personal_plans', CREATE_PLANS_TABLE);
+  const s = await ensureTable('plan_steps', CREATE_PLAN_STEPS_TABLE);
+  const r = await ensureTable('plan_reminders', CREATE_PLAN_REMINDERS_TABLE);
+  return p && s && r;
 }
 
 async function initDatabase() {
@@ -420,6 +486,9 @@ async function initDatabase() {
     await ensureTable('answer_sources', CREATE_ANSWER_SOURCES_TABLE);
     await ensureTable('qa_feedback', CREATE_QA_FEEDBACK_TABLE);
 
+    // 8. Ensure FR16-FR19 personal plans, steps & reminders tables
+    await ensurePlansTables();
+
     if (await tableExists('service_records')) {
       try {
         await pool.execute(
@@ -521,6 +590,7 @@ module.exports = {
   initDatabase,
   ensureRequestsTable,
   ensureDocumentsTable,
+  ensurePlansTables,
   CREATE_REQUESTS_TABLE,
   CREATE_DOCUMENTS_TABLE,
 };
