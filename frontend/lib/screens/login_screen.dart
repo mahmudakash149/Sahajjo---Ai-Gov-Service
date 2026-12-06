@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
+import '../theme/gov_theme.dart';
 import 'register_screen.dart';
 import 'otp_login_screen.dart';
 import 'forgot_password_screen.dart';
@@ -282,22 +283,20 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     final isBn = auth.lang == 'bn';
-    const primaryColor = Color(0xFF006A4E);
+    const primaryColor = GovTheme.primary;
+    final isWide = MediaQuery.of(context).size.width >= 760;
 
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Top Green Curved Header
-            Container(
-              decoration: const BoxDecoration(
-                color: primaryColor,
-                borderRadius: BorderRadius.vertical(
-                  bottom: Radius.circular(40),
-                ),
-              ),
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Top Green Curved Header
+        Container(
+          decoration: BoxDecoration(
+            color: primaryColor,
+            borderRadius: isWide
+                ? const BorderRadius.vertical(top: Radius.circular(24))
+                : const BorderRadius.vertical(bottom: Radius.circular(36)),
+          ),
               child: SafeArea(
                 bottom: false,
                 child: Padding(
@@ -729,8 +728,34 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             ),
           ],
+        );
+
+    if (isWide) {
+      return Scaffold(
+        backgroundColor: GovTheme.background,
+        body: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 460),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: GovTheme.surface,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: GovTheme.border),
+                  boxShadow: GovTheme.cardShadow,
+                ),
+                child: content,
+              ),
+            ),
+          ),
         ),
-      ),
+      );
+    }
+
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: SingleChildScrollView(child: content),
     );
   }
 }

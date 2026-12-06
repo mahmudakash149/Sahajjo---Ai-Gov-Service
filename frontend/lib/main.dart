@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'providers/auth_provider.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
+import 'theme/gov_theme.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,10 +23,7 @@ class SahajjoApp extends StatelessWidget {
     return MaterialApp(
       title: 'Sahajjo',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF006A4E)), // Bangladesh green
-        useMaterial3: true,
-      ),
+      theme: GovTheme.light(),
       home: const AuthGate(),
     );
   }
