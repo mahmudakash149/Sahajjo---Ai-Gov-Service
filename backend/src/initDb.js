@@ -274,6 +274,7 @@ CREATE TABLE IF NOT EXISTS personal_plans (
   service_name_en       VARCHAR(150)    NOT NULL,
   case_type             VARCHAR(30)     NOT NULL DEFAULT 'new',
   progress_percent      TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  is_completed          TINYINT(1)      NOT NULL DEFAULT 0,
   reference_number      VARCHAR(100)    NULL,
   notifications_enabled TINYINT(1)      NOT NULL DEFAULT 1,
   created_at            TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -385,6 +386,13 @@ async function ensurePlansTables() {
   const p = await ensureTable('personal_plans', CREATE_PLANS_TABLE);
   const s = await ensureTable('plan_steps', CREATE_PLAN_STEPS_TABLE);
   const r = await ensureTable('plan_reminders', CREATE_PLAN_REMINDERS_TABLE);
+  if (p) {
+    try {
+      await pool.execute('ALTER TABLE personal_plans ADD COLUMN is_completed TINYINT(1) NOT NULL DEFAULT 0');
+    } catch (_) {
+      // Column already exists
+    }
+  }
   return p && s && r;
 }
 
