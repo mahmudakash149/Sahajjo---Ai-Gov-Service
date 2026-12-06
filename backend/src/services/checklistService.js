@@ -174,6 +174,11 @@ function parseJsonArray(val) {
 
 function mapPrerequisite(row, language) {
   const isBn = language === 'bn';
+  const fallbackItem = VERIFIED_PREREQUISITES.find((p) => p.id === Number(row.id));
+  const rawStepsBn = parseJsonArray(row.steps_bn ?? row.stepsBn);
+  const rawStepsEn = parseJsonArray(row.steps_en ?? row.stepsEn);
+  const stepsBn = rawStepsBn.length > 0 ? rawStepsBn : (fallbackItem?.stepsBn || []);
+  const stepsEn = rawStepsEn.length > 0 ? rawStepsEn : (fallbackItem?.stepsEn || []);
   return {
     id: row.id,
     serviceId: Number(row.service_id ?? row.serviceId),
@@ -190,6 +195,9 @@ function mapPrerequisite(row, language) {
     requiredDocBn: row.required_doc_bn ?? row.requiredDocBn,
     requiredDocEn: row.required_doc_en ?? row.requiredDocEn,
     officialLink: row.official_link ?? row.officialLink,
+    steps: isBn ? stepsBn : stepsEn,
+    stepsBn,
+    stepsEn,
   };
 }
 
