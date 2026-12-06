@@ -519,39 +519,6 @@ const FALLBACK_SERVICES = [
     descriptionEn: 'Get a new trade license or renew one to run a business.',
     isPriority: true,
   },
-  {
-    id: 6,
-    categoryId: 1,
-    categoryNameBn: 'পরিচয় ও নিবন্ধন',
-    categoryNameEn: 'Identity & Registration',
-    nameBn: 'মৃত্যু নিবন্ধন',
-    nameEn: 'Death Registration',
-    descriptionBn: 'মৃত্যুর ঘটনা নিবন্ধন করা ও মৃত্যু সনদ সংগ্রহ।',
-    descriptionEn: 'Register a death and obtain a death certificate.',
-    isPriority: false,
-  },
-  {
-    id: 7,
-    categoryId: 2,
-    categoryNameBn: 'ভ্রমণ ও যানবাহন',
-    categoryNameEn: 'Travel & Transport',
-    nameBn: 'ড্রাইভিং লাইসেন্স',
-    nameEn: 'Driving License',
-    descriptionBn: 'নতুন ড্রাইভিং লাইসেন্স বা নবায়নের আবেদন।',
-    descriptionEn: 'Apply for a new driving license or renewal.',
-    isPriority: false,
-  },
-  {
-    id: 8,
-    categoryId: 4,
-    categoryNameBn: 'ব্যবসা',
-    categoryNameEn: 'Business',
-    nameBn: 'টিআইএন নিবন্ধন',
-    nameEn: 'TIN Registration',
-    descriptionBn: 'কর শনাক্তকরণ নম্বর (TIN) পাওয়ার জন্য নিবন্ধন।',
-    descriptionEn: 'Register to get a Taxpayer Identification Number (TIN).',
-    isPriority: false,
-  },
 ].map(attachGuidelines);
 
 function filterFallback(q) {
@@ -580,7 +547,7 @@ async function listServices(req, res, next) {
              c.id AS category_id, c.name_bn AS category_name_bn, c.name_en AS category_name_en
       FROM services s
       JOIN service_categories c ON c.id = s.category_id
-      WHERE s.status = 'active'`;
+      WHERE s.status = 'active' AND s.id IN (1, 2, 3, 4, 5)`;
     const params = [];
 
     if (q) {
