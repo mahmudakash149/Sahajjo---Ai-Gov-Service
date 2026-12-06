@@ -184,12 +184,14 @@ async function submitFollowUp(req, res, next) {
       }
     }
 
+    const language = (req.body && req.body.language) || foundRequest.language || 'bn';
+
     // 3. Call AI refinement with citizen's answers
     const refinedDiagnosis = await refineServiceWithGemini(
       foundRequest.requestText,
       prevDiagnosis,
       answers,
-      foundRequest.language || 'bn'
+      language
     );
 
     // FR7 + FR28 + FR29: Generate verified document, fee, prerequisite & payment checklist
@@ -197,7 +199,7 @@ async function submitFollowUp(req, res, next) {
     refinedDiagnosis.verifiedChecklist = await getVerifiedChecklist(
       refinedDiagnosis.serviceId,
       caseType,
-      foundRequest.language || 'bn'
+      language
     );
     refinedDiagnosis.prerequisites = refinedDiagnosis.verifiedChecklist.prerequisites || [];
 
