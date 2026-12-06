@@ -117,7 +117,7 @@ class AuthProvider extends ChangeNotifier {
   /// FR6: Submit follow-up answers to refine guidance
   Future<Map<String, dynamic>> submitFollowUpAnswer(dynamic requestId, dynamic answers) async {
     if (_token == null) throw ApiException('Not authenticated');
-    return await _api.submitFollowUpAnswer(_token!, requestId, answers);
+    return await _api.submitFollowUpAnswer(_token!, requestId, answers, language: _lang);
   }
 
   /// FR4: Load citizen's submitted requests
