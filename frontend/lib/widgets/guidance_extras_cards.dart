@@ -15,6 +15,7 @@ class PrerequisitesCard extends StatelessWidget {
   final S strings;
   final bool isBn;
   final void Function(int serviceId)? onOpenService;
+  final void Function(int serviceId, String title)? onApplyService;
 
   const PrerequisitesCard({
     super.key,
@@ -22,6 +23,7 @@ class PrerequisitesCard extends StatelessWidget {
     required this.strings,
     required this.isBn,
     this.onOpenService,
+    this.onApplyService,
   });
 
   @override
@@ -123,6 +125,18 @@ class PrerequisitesCard extends StatelessWidget {
                     spacing: 8,
                     runSpacing: 4,
                     children: [
+                      if (onApplyService != null && prereqSvcId > 0)
+                        FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: const Color(0xFF006A4E),
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          onPressed: () => onApplyService!(prereqSvcId, title),
+                          icon: const Icon(Icons.play_arrow_rounded, size: 15),
+                          label: Text(strings.applyPrereqBtn, style: const TextStyle(fontSize: 11.5)),
+                        ),
                       if (onOpenService != null && prereqSvcId > 0)
                         OutlinedButton.icon(
                           style: OutlinedButton.styleFrom(
