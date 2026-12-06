@@ -9,6 +9,47 @@ const {
   listFeedback,
   updateFeedbackStatus,
 } = require('../services/recordStore');
+const {
+  VERIFIED_DOCUMENTS,
+  VERIFIED_FEES,
+  VERIFIED_OFFICES,
+} = require('../data/verifiedChecklistData');
+const { getUnverifiedQaFallback } = require('./qaController');
+
+const fallbackChecklistDocs = VERIFIED_DOCUMENTS.map((d) => ({
+  id: d[0],
+  serviceId: d[1],
+  caseType: d[2],
+  nameBn: d[3],
+  nameEn: d[4],
+  isMandatory: Boolean(d[5]),
+  notesBn: d[6],
+  notesEn: d[7],
+}));
+const fallbackChecklistFees = VERIFIED_FEES.map((f) => ({
+  id: f[0],
+  serviceId: f[1],
+  caseType: f[2],
+  amountBdt: Number(f[3]),
+  labelBn: f[4],
+  labelEn: f[5],
+  descriptionBn: f[6],
+  descriptionEn: f[7],
+  sourceName: f[8],
+  sourceLink: f[9],
+  lastVerifiedAt: f[10],
+  isVerified: Boolean(f[11]),
+}));
+const fallbackChecklistOffices = VERIFIED_OFFICES.map((o) => ({
+  id: o[0],
+  nameBn: o[1],
+  nameEn: o[2],
+  addressBn: o[3],
+  addressEn: o[4],
+  districtBn: o[5],
+  districtEn: o[6],
+  contactInfo: o[7],
+}));
 
 const REQUESTS_STORE_PATH = path.resolve(__dirname, '../../database/requests_store.json');
 
@@ -345,6 +386,333 @@ async function toggleUserLock(req, res, next) {
   }
 }
 
+// GET /api/admin/checklists
+async function getChecklists(req, res, next) {
+  try {
+    const serviceId = req.query.serviceId ? Number(req.query.serviceId) : null;
+    const caseType = req.query.caseType ? String(req.query.caseType).trim() : null;
+
+    let docs = [];
+    let fees = [];
+    let offices = [];
+
+    try {
+      const [dbDocs] = await pool.execute(
+        `SELECT id, service_id AS serviceId, case_type AS caseType, name_bn AS nameBn, name_en AS nameEn,
+                is_mandatory AS isMandatory, notes_bn AS notesBn, notes_en AS notesEn
+         FROM verified_documents
+         ORDER BY service_id, id`
+      );
+      const [dbFees] = await pool.execute(
+        `SELECT id, service_id AS serviceId, case_type AS caseType, amount_bdt AS amountBdt,
+                label_bn AS labelBn, label_en AS labelEn, description_bn AS descriptionBn,
+                description_en AS descriptionEn, source_name AS sourceName, source_link AS sourceLink,
+                last_verified_at AS lastVerifiedAt, is_verified AS isVerified
+         FROM verified_fees
+         ORDER BY service_id, id`
+      );
+      const [dbOffices] = await pool.execute(
+        `SELECT o.id, o.name_bn AS nameBn, o.name_en AS nameEn, o.address_bn AS addressBn,
+                o.address_en AS addressEn, o.district_bn AS districtBn, o.district_en AS districtEn,
+                o.contact_info AS contactInfo, so.service_id AS serviceId
+         FROM verified_offices o
+         LEFT JOIN service_offices so ON so.office_id = o.id
+         ORDER BY o.id`
+      );
+      docs = dbDocs.map((d) => ({ ...d, isMandatory: Boolean(d.isMandatory) }));
+      fees = dbFees.map((f) => ({
+        ...f,
+        amountBdt: Number(f.amountBdt),
+        isVerified: Boolean(f.isVerified),
+        lastVerifiedAt: f.lastVerifiedAt ? String(f.lastVerifiedAt).slice(0, 10) : '',
+      }));
+      offices = dbOffices;
+    } catch (_dbErr) {
+      docs = fallbackChecklistDocs;
+      fees = fallbackChecklistFees;
+      offices = fallbackChecklistOffices.map((o) => ({ ...o, serviceId: o.id }));
+    }
+
+    if (serviceId) {
+      docs = docs.filter((d) => Number(d.serviceId) === serviceId);
+      fees = fees.filter((f) => Number(f.serviceId) === serviceId);
+      offices = offices.filter((o) => Number(o.serviceId || o.id) === serviceId);
+    }
+    if (caseType && caseType !== 'all') {
+      docs = docs.filter((d) => d.caseType === caseType);
+      fees = fees.filter((f) => f.caseType === caseType);
+    }
+
+    return res.json({ documents: docs, fees, offices });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+// POST /api/admin/checklists/documents & PUT /api/admin/checklists/documents/:id
+async function upsertChecklistDocument(req, res, next) {
+  try {
+    const id = req.params.id ? Number(req.params.id) : null;
+    const {
+      serviceId,
+      caseType = 'new',
+      nameBn = '',
+      nameEn = '',
+      isMandatory = true,
+      notesBn = '',
+      notesEn = '',
+    } = req.body || {};
+    const sid = Number(serviceId);
+    if (!Number.isInteger(sid) || sid < 1 || sid > 8 || !String(nameBn).trim() || !String(nameEn).trim()) {
+      return res.status(400).json({ message: 'serviceId, nameBn, and nameEn are required' });
+    }
+
+    try {
+      if (id) {
+        await pool.execute(
+          `UPDATE verified_documents
+           SET service_id = ?, case_type = ?, name_bn = ?, name_en = ?, is_mandatory = ?, notes_bn = ?, notes_en = ?
+           WHERE id = ?`,
+          [sid, caseType, nameBn.trim(), nameEn.trim(), isMandatory ? 1 : 0, notesBn, notesEn, id]
+        );
+        return res.json({ message: 'Document requirement updated', id });
+      }
+      const [ins] = await pool.execute(
+        `INSERT INTO verified_documents (service_id, case_type, name_bn, name_en, is_mandatory, notes_bn, notes_en)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        [sid, caseType, nameBn.trim(), nameEn.trim(), isMandatory ? 1 : 0, notesBn, notesEn]
+      );
+      return res.status(201).json({ message: 'Document requirement added', id: ins.insertId });
+    } catch (_dbErr) {
+      if (id) {
+        const idx = fallbackChecklistDocs.findIndex((d) => d.id === id);
+        if (idx !== -1) {
+          fallbackChecklistDocs[idx] = {
+            id,
+            serviceId: sid,
+            caseType,
+            nameBn: nameBn.trim(),
+            nameEn: nameEn.trim(),
+            isMandatory: Boolean(isMandatory),
+            notesBn,
+            notesEn,
+          };
+          return res.json({ message: 'Document requirement updated', id });
+        }
+        return res.status(404).json({ message: 'Document requirement not found' });
+      }
+      const newId = fallbackChecklistDocs.reduce((m, d) => Math.max(m, d.id), 0) + 1;
+      fallbackChecklistDocs.push({
+        id: newId,
+        serviceId: sid,
+        caseType,
+        nameBn: nameBn.trim(),
+        nameEn: nameEn.trim(),
+        isMandatory: Boolean(isMandatory),
+        notesBn,
+        notesEn,
+      });
+      return res.status(201).json({ message: 'Document requirement added', id: newId });
+    }
+  } catch (err) {
+    return next(err);
+  }
+}
+
+// DELETE /api/admin/checklists/documents/:id
+async function deleteChecklistDocument(req, res, next) {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ message: 'Invalid id' });
+    try {
+      const [del] = await pool.execute('DELETE FROM verified_documents WHERE id = ?', [id]);
+      if (del.affectedRows === 0) return res.status(404).json({ message: 'Document not found' });
+      return res.json({ message: 'Document deleted' });
+    } catch (_dbErr) {
+      const idx = fallbackChecklistDocs.findIndex((d) => d.id === id);
+      if (idx === -1) return res.status(404).json({ message: 'Document not found' });
+      fallbackChecklistDocs.splice(idx, 1);
+      return res.json({ message: 'Document deleted' });
+    }
+  } catch (err) {
+    return next(err);
+  }
+}
+
+// POST /api/admin/checklists/fees & PUT /api/admin/checklists/fees/:id
+async function upsertChecklistFee(req, res, next) {
+  try {
+    const id = req.params.id ? Number(req.params.id) : null;
+    const {
+      serviceId,
+      caseType = 'new',
+      amountBdt = 0,
+      labelBn = '',
+      labelEn = '',
+      descriptionBn = '',
+      descriptionEn = '',
+      sourceName = 'Government Portal',
+      sourceLink = 'https://bangladesh.gov.bd',
+      lastVerifiedAt = new Date().toISOString().slice(0, 10),
+    } = req.body || {};
+    const sid = Number(serviceId);
+    if (!Number.isInteger(sid) || sid < 1 || sid > 8 || !String(labelBn).trim() || !String(labelEn).trim()) {
+      return res.status(400).json({ message: 'serviceId, labelBn, and labelEn are required' });
+    }
+
+    try {
+      if (id) {
+        await pool.execute(
+          `UPDATE verified_fees
+           SET service_id = ?, case_type = ?, amount_bdt = ?, label_bn = ?, label_en = ?,
+               description_bn = ?, description_en = ?, source_name = ?, source_link = ?, last_verified_at = ?
+           WHERE id = ?`,
+          [sid, caseType, Number(amountBdt) || 0, labelBn.trim(), labelEn.trim(),
+            descriptionBn, descriptionEn, sourceName, sourceLink, lastVerifiedAt, id]
+        );
+        return res.json({ message: 'Fee updated', id });
+      }
+      const [ins] = await pool.execute(
+        `INSERT INTO verified_fees
+         (service_id, case_type, amount_bdt, label_bn, label_en, description_bn, description_en, source_name, source_link, last_verified_at, is_verified)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+        [sid, caseType, Number(amountBdt) || 0, labelBn.trim(), labelEn.trim(),
+          descriptionBn, descriptionEn, sourceName, sourceLink, lastVerifiedAt]
+      );
+      return res.status(201).json({ message: 'Fee added', id: ins.insertId });
+    } catch (_dbErr) {
+      if (id) {
+        const idx = fallbackChecklistFees.findIndex((f) => f.id === id);
+        if (idx !== -1) {
+          fallbackChecklistFees[idx] = {
+            id,
+            serviceId: sid,
+            caseType,
+            amountBdt: Number(amountBdt) || 0,
+            labelBn: labelBn.trim(),
+            labelEn: labelEn.trim(),
+            descriptionBn,
+            descriptionEn,
+            sourceName,
+            sourceLink,
+            lastVerifiedAt,
+            isVerified: true,
+          };
+          return res.json({ message: 'Fee updated', id });
+        }
+        return res.status(404).json({ message: 'Fee not found' });
+      }
+      const newId = fallbackChecklistFees.reduce((m, f) => Math.max(m, f.id), 0) + 1;
+      fallbackChecklistFees.push({
+        id: newId,
+        serviceId: sid,
+        caseType,
+        amountBdt: Number(amountBdt) || 0,
+        labelBn: labelBn.trim(),
+        labelEn: labelEn.trim(),
+        descriptionBn,
+        descriptionEn,
+        sourceName,
+        sourceLink,
+        lastVerifiedAt,
+        isVerified: true,
+      });
+      return res.status(201).json({ message: 'Fee added', id: newId });
+    }
+  } catch (err) {
+    return next(err);
+  }
+}
+
+// PUT /api/admin/checklists/offices/:id
+async function upsertChecklistOffice(req, res, next) {
+  try {
+    const id = req.params.id ? Number(req.params.id) : null;
+    const {
+      nameBn = '',
+      nameEn = '',
+      addressBn = '',
+      addressEn = '',
+      districtBn = 'সারা বাংলাদেশ',
+      districtEn = 'All Districts',
+      contactInfo = '',
+    } = req.body || {};
+    if (!String(nameBn).trim() || !String(nameEn).trim()) {
+      return res.status(400).json({ message: 'nameBn and nameEn are required' });
+    }
+
+    try {
+      if (id) {
+        await pool.execute(
+          `UPDATE verified_offices
+           SET name_bn = ?, name_en = ?, address_bn = ?, address_en = ?, district_bn = ?, district_en = ?, contact_info = ?
+           WHERE id = ?`,
+          [nameBn.trim(), nameEn.trim(), addressBn, addressEn, districtBn, districtEn, contactInfo, id]
+        );
+        return res.json({ message: 'Office updated', id });
+      }
+      const [ins] = await pool.execute(
+        `INSERT INTO verified_offices (name_bn, name_en, address_bn, address_en, district_bn, district_en, contact_info)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        [nameBn.trim(), nameEn.trim(), addressBn, addressEn, districtBn, districtEn, contactInfo]
+      );
+      return res.status(201).json({ message: 'Office added', id: ins.insertId });
+    } catch (_dbErr) {
+      if (id) {
+        const idx = fallbackChecklistOffices.findIndex((o) => o.id === id);
+        if (idx !== -1) {
+          fallbackChecklistOffices[idx] = {
+            id,
+            nameBn: nameBn.trim(),
+            nameEn: nameEn.trim(),
+            addressBn,
+            addressEn,
+            districtBn,
+            districtEn,
+            contactInfo,
+          };
+          return res.json({ message: 'Office updated', id });
+        }
+        return res.status(404).json({ message: 'Office not found' });
+      }
+      const newId = fallbackChecklistOffices.reduce((m, o) => Math.max(m, o.id), 0) + 1;
+      fallbackChecklistOffices.push({
+        id: newId,
+        nameBn: nameBn.trim(),
+        nameEn: nameEn.trim(),
+        addressBn,
+        addressEn,
+        districtBn,
+        districtEn,
+        contactInfo,
+      });
+      return res.status(201).json({ message: 'Office added', id: newId });
+    }
+  } catch (err) {
+    return next(err);
+  }
+}
+
+// GET /api/admin/unverified-questions
+async function getUnverifiedQuestions(_req, res, next) {
+  try {
+    try {
+      const [rows] = await pool.execute(
+        `SELECT id, question_text AS question, created_at AS createdAt
+         FROM ai_answers
+         WHERE is_verified = 0
+         ORDER BY id DESC
+         LIMIT 50`
+      );
+      return res.json({ questions: rows });
+    } catch (_dbErr) {
+      return res.json({ questions: getUnverifiedQaFallback() });
+    }
+  } catch (err) {
+    return next(err);
+  }
+}
+
 module.exports = {
   getRecords,
   addRecord,
@@ -355,4 +723,10 @@ module.exports = {
   getUsersOverview,
   updateUserRole,
   toggleUserLock,
+  getChecklists,
+  upsertChecklistDocument,
+  deleteChecklistDocument,
+  upsertChecklistFee,
+  upsertChecklistOffice,
+  getUnverifiedQuestions,
 };
