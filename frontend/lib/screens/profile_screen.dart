@@ -299,10 +299,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
               );
             }),
 
-          const SizedBox(height: 18),
-
-          // FR30: Data Privacy & Document Controls
-          Card(
+          // FR30: Data Privacy & Document Controls (Citizen only — Admins do not upload documents)
+          if (!auth.isAdmin) ...[
+            const SizedBox(height: 18),
+            Card(
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
@@ -358,6 +358,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ),
           ),
+          ],
         ],
       ),
     );
