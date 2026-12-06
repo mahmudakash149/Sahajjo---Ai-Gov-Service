@@ -298,6 +298,66 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               );
             }),
+
+          const SizedBox(height: 18),
+
+          // FR30: Data Privacy & Document Controls
+          Card(
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(color: Colors.red.shade200),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.privacy_tip_outlined, color: Colors.red.shade700, size: 19),
+                      const SizedBox(width: 8),
+                      Text(s.privacyControlsTitle,
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.red.shade900)),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.red.shade700,
+                        side: BorderSide(color: Colors.red.shade300),
+                      ),
+                      onPressed: () async {
+                        final messenger = ScaffoldMessenger.of(context);
+                        final ok = await showDialog<bool>(
+                          context: context,
+                          builder: (ctx) => AlertDialog(
+                            title: Text(s.deleteAllDocsBtn),
+                            content: Text(s.deleteAllDocsConfirm),
+                            actions: [
+                              TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(s.cancel)),
+                              TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(s.delete)),
+                            ],
+                          ),
+                        );
+                        if (ok != true) return;
+                        try {
+                          await auth.deleteAllMyDocuments();
+                          messenger.showSnackBar(SnackBar(content: Text(s.allDocsDeletedMsg)));
+                        } on ApiException catch (e) {
+                          messenger.showSnackBar(SnackBar(content: Text(e.message)));
+                        }
+                      },
+                      icon: const Icon(Icons.delete_sweep_outlined, size: 18),
+                      label: Text(s.deleteAllDocsBtn),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ],
       ),
     );
