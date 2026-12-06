@@ -65,29 +65,54 @@ class _DocumentUploadScreenState extends State<DocumentUploadScreen> {
     8: ['NID', 'TIN_CERT', 'TRADE_LICENSE', 'UTILITY_BILL', 'PHOTO'],
   };
 
-  List<Map<String, String>> _buildServiceDocTypes() {
-    final keys = List<String>.from(
-      _serviceDocTypeKeys[widget.serviceId] ??
-          ['NID', 'BIRTH_CERT', 'PHOTO', 'CHALLAN', 'EDUCATIONAL', 'CITIZENSHIP', 'UTILITY_BILL'],
-    );
+  static const Map<String, List<String>> _docTypeKeywords = {
+    'NID': ['nid', 'national id', 'voter', 'smart card', 'জাতীয় পরিচয়পত্র', 'জাতীয় পরিচয়পত্র', 'এনআইডি', 'ভোটার'],
+    'BIRTH_CERT': ['birth', 'bdris', 'জন্ম', 'নিবন্ধন সনদ'],
+    'EDUCATIONAL': ['ssc', 'hsc', 'educational', 'academic', 'marksheet', 'শিক্ষাগত', 'এসএসসি', 'এইচএসসি'],
+    'CITIZENSHIP': ['citizenship', 'chairman', 'ward', 'নাগরিকত্ব', 'প্রত্যয়ন', 'প্রত্যয়ন'],
+    'UTILITY_BILL': ['utility', 'electricity', 'water', 'gas', 'holding', 'rental', 'বিল', 'ঠিকানা', 'হোল্ডিং'],
+    'PHOTO': ['photo', 'photograph', 'photographs', 'picture', 'ছবি', 'পাসপোর্ট সাইজ'],
+    'CHALLAN': ['challan', 'receipt', 'payment', 'fee', 'চালান', 'রশিদ', 'ফি'],
+    'PASSPORT': ['passport', 'পাসপোর্ট'],
+    'LAND_DEED': ['dalil', 'deed', 'khatian', 'mutation', 'namjari', 'land', 'দলিল', 'খতিয়ান', 'খতিয়ান', 'নামজারি', 'জমি'],
+    'TRADE_LICENSE': ['trade', 'business', 'shop', 'ট্রেড', 'ব্যবসা', 'দোকান'],
+    'MEDICAL_CERT': ['epi', 'immunization', 'vaccine', 'hospital', 'medical', 'doctor', 'death', 'টিকা', 'হাসপাতাল', 'মেডিকেল', 'ডাক্তার', 'মৃত্যু'],
+    'DRIVING_LICENSE': ['driving', 'learner', 'brta', 'ড্রাইভিং', 'লার্নার'],
+    'TIN_CERT': ['tin', 'tax', 'টিআইএন', 'কর'],
+  };
 
-    // Ensure any requiredDocuments keywords are also represented in the dropdown
-    final reqJoined = widget.requiredDocuments.join(' ').toLowerCase();
-    void ensureKey(String key, List<String> triggers) {
-      if (!keys.contains(key) && triggers.any((t) => reqJoined.contains(t))) {
-        keys.add(key);
+  List<Map<String, String>> _buildServiceDocTypes() {
+    final List<String> keys = [];
+
+    if (widget.requiredDocuments.isNotEmpty) {
+      for (final req in widget.requiredDocuments) {
+        final lower = req.toLowerCase();
+        bool matchedAny = false;
+
+        for (final entry in _docTypeKeywords.entries) {
+          final key = entry.key;
+          if (key == 'PASSPORT' && (lower.contains('passport size') || lower.contains('পাসপোর্ট সাইজ'))) {
+            continue;
+          }
+          if (entry.value.any((kw) => lower.contains(kw))) {
+            if (!keys.contains(key)) keys.add(key);
+            matchedAny = true;
+          }
+        }
+
+        if (!matchedAny && !keys.contains('OTHER')) {
+          keys.add('OTHER');
+        }
       }
     }
 
-    ensureKey('NID', ['nid', 'national id', 'জাতীয় পরিচয়পত্র', 'এনআইডি']);
-    ensureKey('BIRTH_CERT', ['birth', 'জন্ম']);
-    ensureKey('PHOTO', ['photo', 'ছবি']);
-    ensureKey('CHALLAN', ['challan', 'receipt', 'payment', 'চালান', 'রশিদ']);
-    ensureKey('EDUCATIONAL', ['ssc', 'hsc', 'educational', 'শিক্ষাগত']);
-    ensureKey('CITIZENSHIP', ['citizenship', 'নাগরিকত্ব']);
-    ensureKey('UTILITY_BILL', ['utility', 'holding', 'rental', 'বিল', 'হোল্ডিং']);
+    if (keys.isEmpty) {
+      keys.addAll(
+        _serviceDocTypeKeys[widget.serviceId] ??
+            ['NID', 'BIRTH_CERT', 'PHOTO', 'CHALLAN', 'EDUCATIONAL', 'CITIZENSHIP', 'UTILITY_BILL'],
+      );
+    }
 
-    if (!keys.contains('OTHER')) keys.add('OTHER');
     return keys
         .where((k) => _allDocTypeCatalog.containsKey(k))
         .map((k) => _allDocTypeCatalog[k]!)
@@ -649,37 +674,50 @@ class _DocumentUploadScreenState extends State<DocumentUploadScreen> {
             const SizedBox(height: 20),
             _buildReadinessReportCard(isBn, _readinessReport!),
             const SizedBox(height: 14),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFF006A4E),
-                  side: const BorderSide(color: Color(0xFF006A4E)),
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                ),
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => PersonalPlanScreen(
-                        requestId: widget.requestId,
-                        serviceId: widget.serviceId,
-                        serviceName: widget.serviceName,
-                        uploadedDocs: _uploadedFiles,
-                        readinessReport: _readinessReport,
-                      ),
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.checklist_rtl, size: 18),
-                label: Text(s.viewPlanBtn),
-              ),
+            _buildViewPlanButton(s),
+          ] else ...[
+            const SizedBox(height: 8),
+            Text(
+              s.skipUploadHint,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700),
             ),
+            const SizedBox(height: 10),
+            _buildViewPlanButton(s),
           ],
 
           const SizedBox(height: 30),
         ],
+      ),
+    );
+  }
+
+  Widget _buildViewPlanButton(dynamic s) {
+    return SizedBox(
+      width: double.infinity,
+      child: OutlinedButton.icon(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: const Color(0xFF006A4E),
+          side: const BorderSide(color: Color(0xFF006A4E)),
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => PersonalPlanScreen(
+                requestId: widget.requestId,
+                serviceId: widget.serviceId,
+                serviceName: widget.serviceName,
+                uploadedDocs: _uploadedFiles,
+                readinessReport: _readinessReport,
+              ),
+            ),
+          );
+        },
+        icon: const Icon(Icons.checklist_rtl, size: 18),
+        label: Text(s.viewPlanBtn),
       ),
     );
   }

@@ -118,38 +118,23 @@ class _RequestInputScreenState extends State<RequestInputScreen> {
   }
 
   Widget _buildStatusChip(String status, AuthProvider auth) {
-    Color bg;
-    Color fg;
-    String label;
-
-    switch (status.toLowerCase()) {
-      case 'refined':
-        bg = Colors.green.shade100;
-        fg = Colors.green.shade900;
-        label = auth.s.refinedBadge;
-        break;
-      case 'under_review':
-        bg = Colors.amber.shade100;
-        fg = Colors.amber.shade900;
-        label = auth.s.statusUnderReview;
-        break;
-      case 'processed':
-        bg = Colors.teal.shade100;
-        fg = Colors.teal.shade900;
-        label = auth.s.statusProcessed;
-        break;
-      case 'submitted':
-      default:
-        bg = Colors.blue.shade100;
-        fg = Colors.blue.shade900;
-        label = auth.s.statusSubmitted;
-        break;
-    }
+    final isCompleted = status.toLowerCase() == 'completed';
+    final bg = isCompleted ? Colors.green.shade100 : Colors.amber.shade100;
+    final fg = isCompleted ? Colors.green.shade900 : Colors.amber.shade900;
+    final label = isCompleted ? auth.s.statusCompleted : auth.s.statusInProgress;
+    final icon = isCompleted ? Icons.check_circle_outline : Icons.timelapse_rounded;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
-      child: Text(label, style: TextStyle(color: fg, fontSize: 11, fontWeight: FontWeight.w600)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13, color: fg),
+          const SizedBox(width: 4),
+          Text(label, style: TextStyle(color: fg, fontSize: 11, fontWeight: FontWeight.w600)),
+        ],
+      ),
     );
   }
 
@@ -1073,29 +1058,8 @@ class _GuidanceBottomSheetWidgetState extends State<GuidanceBottomSheetWidget> {
             const SizedBox(height: 20),
           ],
 
-          // Required Documents
+          // Upload Documents shortcut (required documents & step-by-step plan are shown on the next screens)
           if (docs.isNotEmpty) ...[
-            Text(
-              s.requiredDocs,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            ...docs.map(
-              (doc) => Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Icon(Icons.check_circle_rounded, color: Color(0xFF006A4E), size: 18),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(doc, style: const TextStyle(fontSize: 13.5, height: 1.3)),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
             SizedBox(
               width: double.infinity,
               child: FilledButton.tonalIcon(
@@ -1126,42 +1090,6 @@ class _GuidanceBottomSheetWidgetState extends State<GuidanceBottomSheetWidget> {
                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                 ),
               ),
-            ),
-            const SizedBox(height: 16),
-          ],
-
-          // Step-by-Step Procedure
-          if (steps.isNotEmpty) ...[
-            Text(
-              s.stepsTitle,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            ...steps.asMap().entries.map(
-              (entry) {
-                final idx = entry.key + 1;
-                final step = entry.value;
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      CircleAvatar(
-                        radius: 11,
-                        backgroundColor: const Color(0xFF006A4E),
-                        child: Text(
-                          '$idx',
-                          style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(step, style: const TextStyle(fontSize: 13.5, height: 1.35)),
-                      ),
-                    ],
-                  ),
-                );
-              },
             ),
           ],
 
@@ -1434,16 +1362,6 @@ class _GuidanceBottomSheetWidgetState extends State<GuidanceBottomSheetWidget> {
                   .whereType<Map>()
                   .map((e) => Map<String, dynamic>.from(e))
                   .toList(),
-              strings: s,
-              isBn: isBn,
-            ),
-          ],
-
-          // FR29: Official Fee & Payment Guidance
-          if (checklist['paymentGuidance'] is Map) ...[
-            const SizedBox(height: 10),
-            PaymentGuidanceCard(
-              paymentGuidance: Map<String, dynamic>.from(checklist['paymentGuidance'] as Map),
               strings: s,
               isBn: isBn,
             ),

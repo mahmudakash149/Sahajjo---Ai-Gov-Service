@@ -342,6 +342,11 @@ class AuthProvider extends ChangeNotifier {
     );
   }
 
+  Future<Map<String, dynamic>> completePlan(dynamic planId) async {
+    if (_token == null) throw ApiException('Not authenticated');
+    return await _api.completePlan(_token!, planId);
+  }
+
   Future<void> logout() async {
     await _storage.delete(key: _tokenKey);
     _token = null;

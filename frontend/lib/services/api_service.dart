@@ -545,6 +545,14 @@ class ApiService {
     return Map<String, dynamic>.from(res['plan'] ?? {});
   }
 
+  Future<Map<String, dynamic>> completePlan(String token, dynamic planId) async {
+    final res = await _send(() => http.post(
+          _u('/plans/$planId/complete'),
+          headers: {..._json, 'Authorization': 'Bearer $token'},
+        ));
+    return Map<String, dynamic>.from(res['plan'] ?? {});
+  }
+
   Future<Map<String, dynamic>> _send(
     Future<http.Response> Function() call, {
     Duration timeout = _timeout,
