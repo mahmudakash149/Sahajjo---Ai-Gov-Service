@@ -132,6 +132,8 @@ CREATE TABLE IF NOT EXISTS service_prerequisites (
   required_doc_bn         VARCHAR(300) NOT NULL,
   required_doc_en         VARCHAR(300) NOT NULL,
   official_link           VARCHAR(500) NOT NULL,
+  steps_bn                JSON         NULL,
+  steps_en                JSON         NULL,
   PRIMARY KEY (id),
   KEY idx_sp_service_case (service_id, case_type)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

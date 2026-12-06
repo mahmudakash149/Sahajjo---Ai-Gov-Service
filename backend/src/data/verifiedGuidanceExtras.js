@@ -16,6 +16,16 @@ const VERIFIED_PREREQUISITES = [
     requiredDocBn: 'পিতা-মাতার ১৭-ডিজিট জন্ম সনদ ও এনআইডি কপি',
     requiredDocEn: "Parents' 17-digit Birth Certificates & NID copies",
     officialLink: 'https://bdris.gov.bd',
+    stepsBn: [
+      'bdris.gov.bd থেকে পিতা ও মাতার ১৭-ডিজিট জন্ম নিবন্ধন নম্বর অনলাইনে যাচাই করুন।',
+      'যদি পিতা বা মাতার জন্ম সনদ অনলাইন না হয়ে থাকে, তবে নিজ ইউনিয়ন পরিষদ/পৌরসভা/সিটি কর্পোরেশনে আগে তা অনলাইন নিবন্ধন করুন।',
+      'পিতা-মাতার এনআইডি ও জন্ম সনদের নামের বানান মিলিয়ে কপি প্রস্তুত রাখুন, তারপর সন্তানের আবেদন শুরু করুন।',
+    ],
+    stepsEn: [
+      "Verify both parents' 17-digit birth registration numbers online at bdris.gov.bd.",
+      'If either parent lacks an online 17-digit certificate, complete their registration at the local Union Parishad/Pourashava/City Corporation first.',
+      "Match spelling across parents' NIDs and birth certificates before starting the child's application.",
+    ],
   },
   {
     id: 2,
@@ -30,6 +40,16 @@ const VERIFIED_PREREQUISITES = [
     requiredDocBn: 'এসএসসি/সমমান সনদ বা পিতা-মাতার সংশোধিত এনআইডি',
     requiredDocEn: "SSC certificate or parents' corrected NID",
     officialLink: 'https://services.nidw.gov.bd',
+    stepsBn: [
+      'জন্ম সনদে যে তথ্য সংশোধন করবেন, তার সপক্ষে এসএসসি সনদ বা পিতা-মাতার এনআইডির সঠিক তথ্য যাচাই করুন।',
+      'প্রমাণপত্রে ভুল থাকলে আগে services.nidw.gov.bd বা সংশ্লিষ্ট শিক্ষা বোর্ড থেকে সেটি সংশোধন করুন।',
+      'সঠিক মূল প্রমাণপত্রের স্ক্যান কপি নিয়ে bdris.gov.bd-এ জন্ম সনদ সংশোধনের আবেদন করুন।',
+    ],
+    stepsEn: [
+      "Check your SSC certificate or parents' NID to confirm the exact spelling/date you want on the birth certificate.",
+      'If the supporting NID itself has errors, correct it first via services.nidw.gov.bd.',
+      'Scan the verified supporting proof and submit the birth certificate correction on bdris.gov.bd.',
+    ],
   },
 
   // 2. NID Registration & Correction
@@ -46,6 +66,16 @@ const VERIFIED_PREREQUISITES = [
     requiredDocBn: '১৭-ডিজিট অনলাইন জন্ম নিবন্ধন সনদ',
     requiredDocEn: '17-digit Online Birth Registration Certificate',
     officialLink: 'https://bdris.gov.bd',
+    stepsBn: [
+      'আপনার ১৭-ডিজিটের জন্ম নিবন্ধন নম্বর bdris.gov.bd/br/application-এ যাচাই করে নিন।',
+      'হাতে লেখা বা ১৫-ডিজিটের সনদ থাকলে স্থানীয় নিবন্ধকের কার্যালয় থেকে ১৭-ডিজিটে অনলাইন করে নিন।',
+      'সনদের নাম, জন্ম তারিখ ও পিতা-মাতার তথ্য নির্ভুল থাকলে নিচে দেওয়া বাটনে ক্লিক করে নতুন এনআইডি আবেদন শুরু করুন।',
+    ],
+    stepsEn: [
+      'Verify your 17-digit birth registration number online on bdris.gov.bd.',
+      'If you only have a handwritten or older certificate, digitize it to 17 digits at your local registrar office.',
+      'Once all details are accurate, proceed to submit your new NID/voter registration application.',
+    ],
   },
   {
     id: 4,
@@ -60,6 +90,16 @@ const VERIFIED_PREREQUISITES = [
     requiredDocBn: 'সংশোধিত ১৭-ডিজিট জন্ম সনদ বা এসএসসি সনদ',
     requiredDocEn: 'Verified 17-digit Birth Certificate or SSC Certificate',
     officialLink: 'https://bdris.gov.bd',
+    stepsBn: [
+      'আপনার ১৭-ডিজিট জন্ম সনদ ও এসএসসি সনদের নাম, পিতা-মাতার নাম ও জন্ম তারিখ একই আছে কি না মিলিয়ে নিন।',
+      'জন্ম সনদে ভুল থাকলে আগে bdris.gov.bd থেকে জন্ম নিবন্ধন সংশোধন সম্পন্ন করুন।',
+      'সংশোধিত জন্ম সনদ ও বোর্ড সনদের স্ক্যান কপি প্রস্তুত হলে services.nidw.gov.bd-এ এনআইডি সংশোধনের আবেদন করুন।',
+    ],
+    stepsEn: [
+      'Compare your name, parents’ names, and date of birth across your 17-digit birth certificate and SSC certificate.',
+      'If the birth certificate has an error, complete its correction first at bdris.gov.bd.',
+      'Once your supporting proof matches, upload the scanned documents on services.nidw.gov.bd for NID correction.',
+    ],
   },
 
   // 3. e-Passport Services
@@ -76,6 +116,16 @@ const VERIFIED_PREREQUISITES = [
     requiredDocBn: '১৭-ডিজিট অনলাইন জন্ম সনদ (ইংরেজি ভার্সন)',
     requiredDocEn: '17-digit Online Birth Certificate (English version)',
     officialLink: 'https://bdris.gov.bd',
+    stepsBn: [
+      'bdris.gov.bd থেকে বাংলা ও ইংরেজি উভয় ভার্সনে ১৭-ডিজিটের অনলাইন জন্ম সনদ সংগ্রহ করুন।',
+      'পাসপোর্ট আবেদনের সাথে ইংরেজি বানান ও পিতা-মাতার এনআইডি নম্বর হুবহু মিলিয়ে নিন।',
+      'বয়স ১৮ বছরের নিচে হলে এই সনদ ও পিতা-মাতার এনআইডি নিয়ে সরাসরি ই-পাসপোর্ট আবেদন শুরু করুন।',
+    ],
+    stepsEn: [
+      'Obtain a 17-digit online birth certificate with an English version from bdris.gov.bd.',
+      "Ensure English spelling and parents' NID numbers match your supporting records.",
+      'If the applicant is under 18, proceed to e-Passport application using this birth certificate and parents’ NIDs.',
+    ],
   },
   {
     id: 6,
@@ -90,6 +140,16 @@ const VERIFIED_PREREQUISITES = [
     requiredDocBn: 'মূল জাতীয় পরিচয়পত্র (NID) / স্মার্ট কার্ড',
     requiredDocEn: 'Original National ID (NID) / Smart Card',
     officialLink: 'https://services.nidw.gov.bd',
+    stepsBn: [
+      'আপনার বয়স ১৮+ হলে services.nidw.gov.bd থেকে এনআইডি কার্ড বা অনলাইন কপি সংগ্রহ করুন।',
+      'এনআইডির নাম, জন্ম তারিখ ও ঠিকানা সঠিক আছে কি না যাচাই করুন; ভুল থাকলে আগে এনআইডি সংশোধন করুন।',
+      'মূল এনআইডি হাতে পেলে epassport.gov.bd-এ ই-পাসপোর্ট আবেদন ও বায়োমেট্রিক অ্যাপয়েন্টমেন্ট নিন।',
+    ],
+    stepsEn: [
+      'If aged 18+, obtain your NID card or verified online copy from services.nidw.gov.bd.',
+      'Check that your name, date of birth, and address on the NID are accurate (correct NID first if needed).',
+      'Once your valid NID is ready, proceed to epassport.gov.bd for application and biometric appointment.',
+    ],
   },
   {
     id: 7,
@@ -104,6 +164,16 @@ const VERIFIED_PREREQUISITES = [
     requiredDocBn: 'সংশোধিত এনআইডি কার্ড ও পূর্ববর্তী পাসপোর্ট',
     requiredDocEn: 'Corrected NID Card & Previous Passport',
     officialLink: 'https://services.nidw.gov.bd',
+    stepsBn: [
+      'আগে services.nidw.gov.bd (১৮+) অথবা bdris.gov.bd (১৮-) থেকে আপনার ব্যক্তিগত তথ্য সংশোধন অনুমোদন করান।',
+      'সংশোধিত নতুন এনআইডি কার্ড বা স্মার্ট কার্ড ডাউনলোড/সংগ্রহ করুন।',
+      'পুরোনো পাসপোর্ট ও সংশোধিত এনআইডি নিয়ে ই-পাসপোর্ট রি-ইস্যু/সংশোধন আবেদন করুন।',
+    ],
+    stepsEn: [
+      'First complete and approve your personal data correction on services.nidw.gov.bd (18+) or bdris.gov.bd (<18).',
+      'Download or collect the updated NID card reflecting the corrected details.',
+      'Submit the passport re-issue/correction application along with your previous passport and updated NID.',
+    ],
   },
   {
     id: 8,
@@ -118,6 +188,16 @@ const VERIFIED_PREREQUISITES = [
     requiredDocBn: 'মূল এনআইডি ও পূর্ববর্তী পাসপোর্ট',
     requiredDocEn: 'Original NID & Previous Passport',
     officialLink: 'https://services.nidw.gov.bd',
+    stepsBn: [
+      'আপনার মূল এনআইডি ও মেয়াদোত্তীর্ণ/পুরোনো পাসপোর্টের নাম, পিতা-মাতার নাম ও জন্ম তারিখ মিলিয়ে দেখুন।',
+      'কোনো অমিল থাকলে আগে এনআইডি সংশোধন করুন অথবা পাসপোর্ট অফিসে নথিপত্র যাচাই করুন।',
+      'সব তথ্য মিল থাকলে epassport.gov.bd থেকে নবায়ন (Re-issue) ফরম পূরণ করুন।',
+    ],
+    stepsEn: [
+      'Cross-check your original NID and previous passport for exact match on name, parents’ names, and DOB.',
+      'Resolve any mismatch via NID correction before booking your biometric appointment.',
+      'Once aligned, fill out the e-Passport Re-issue application at epassport.gov.bd.',
+    ],
   },
 
   // 4. e-Mutation
@@ -134,6 +214,16 @@ const VERIFIED_PREREQUISITES = [
     requiredDocBn: 'আবেদনকারীর এনআইডি, নিবন্ধিত দলিল, খতিয়ান ও হালনাগাদ খাজনা দাখিলা',
     requiredDocEn: 'Applicant NID, registered deed, latest Khatian & Khajna receipt',
     officialLink: 'https://mutation.land.gov.bd',
+    stepsBn: [
+      'আবেদনকারীর এনআইডি ও এনআইডি-নিবন্ধিত সচল মোবাইল নম্বর প্রস্তুত রাখুন।',
+      'mutation.land.gov.bd-এ নাগরিক অ্যাকাউন্ট লগইন/নিবন্ধন করে এনআইডি যাচাই সম্পন্ন করুন।',
+      'দলিল, সর্বশেষ খতিয়ান ও হালনাগাদ ভূমি উন্নয়ন কর (খাজনা) রশিদের স্পষ্ট PDF স্ক্যান করে ই-নামজারি আবেদন করুন।',
+    ],
+    stepsEn: [
+      "Keep the applicant's NID and biometrically registered mobile number ready for OTP login.",
+      'Register/sign in on mutation.land.gov.bd and complete NID verification.',
+      'Scan the registered deed, latest Khatian, and updated Khajna receipt as clear PDFs before filing e-Mutation.',
+    ],
   },
 
   // 5. Trade License
@@ -150,6 +240,16 @@ const VERIFIED_PREREQUISITES = [
     requiredDocBn: 'মালিকের মূল এনআইডি ও ভাড়ার চুক্তিপত্র',
     requiredDocEn: "Owner's NID & commercial tenancy agreement",
     officialLink: 'https://services.nidw.gov.bd',
+    stepsBn: [
+      'ব্যবসার মালিকের বৈধ এনআইডি ও এনআইডি-নিবন্ধিত মোবাইল নম্বর নিশ্চিত করুন।',
+      'প্রতিষ্ঠানের ঠিকানার সপক্ষে স্ট্যাম্পে ভাড়ার চুক্তিপত্র (বা নিজস্ব মালিকানার খতিয়ান/দলিল) সংগ্রহ করুন।',
+      'এনআইডি ও ঠিকানার কাগজ প্রস্তুত হলে সিটি কর্পোরেশন/পৌরসভা/ইউনিয়ন পোর্টালে ট্রেড লাইসেন্স আবেদন শুরু করুন।',
+    ],
+    stepsEn: [
+      "Confirm the proprietor's valid NID and biometrically registered mobile number.",
+      'Prepare a stamped commercial tenancy agreement (or property ownership deed) for the business address.',
+      'Proceed to your City Corporation/Pourashava/Union portal to apply for the Trade License.',
+    ],
   },
   {
     id: 11,
@@ -164,6 +264,16 @@ const VERIFIED_PREREQUISITES = [
     requiredDocBn: '১২-ডিজিট ই-টিআইএন সনদপত্র',
     requiredDocEn: '12-digit e-TIN Certificate',
     officialLink: 'https://secure.incometax.gov.bd',
+    stepsBn: [
+      'secure.incometax.gov.bd পোর্টালে এনআইডি ও মোবাইল নম্বর দিয়ে লগইন/রেজিস্ট্রেশন করুন।',
+      'ব্যবসা/পেশার তথ্য পূরণ করে ১২-ডিজিটের ই-টিআইএন সনদ তাৎক্ষণিকভাবে জেনারেট ও ডাউনলোড করুন।',
+      'ডাউনলোডকৃত ই-টিআইএন সনদ ট্রেড লাইসেন্স আবেদনের সাথে সংযুক্ত করুন।',
+    ],
+    stepsEn: [
+      'Register/sign in on secure.incometax.gov.bd using your NID and registered mobile number.',
+      'Fill in your business/income details to generate and download your 12-digit e-TIN certificate.',
+      'Attach the downloaded e-TIN certificate to your Trade License application.',
+    ],
   },
 
   // 6. Death Registration
@@ -180,6 +290,16 @@ const VERIFIED_PREREQUISITES = [
     requiredDocBn: 'মৃত ব্যক্তির এনআইডি/জন্ম সনদ ও হাসপাতালের ডেথ স্লিপ',
     requiredDocEn: "Deceased's NID/Birth Cert & hospital death slip",
     officialLink: 'https://bdris.gov.bd',
+    stepsBn: [
+      'মৃত ব্যক্তির ১৭-ডিজিট জন্ম সনদ বা এনআইডি নম্বর এবং আবেদনকারী পরিবারের সদস্যের এনআইডি সংগ্রহ করুন।',
+      'হাসপাতাল বা চিকিৎসকের দেওয়া মৃত্যুর প্রমাণপত্র / কবরস্থান বা শ্মশানের রশিদ সংগ্রহ করুন।',
+      'সব নথি নিয়ে bdris.gov.bd-এ অনলাইন মৃত্যু নিবন্ধনের আবেদন সম্পন্ন করুন।',
+    ],
+    stepsEn: [
+      "Collect the deceased's 17-digit birth certificate or NID along with the applicant relative's NID.",
+      'Obtain the hospital/physician death certificate or burial/cremation receipt.',
+      'Submit the online death registration application on bdris.gov.bd with these documents.',
+    ],
   },
 
   // 7. Driving License
@@ -196,6 +316,16 @@ const VERIFIED_PREREQUISITES = [
     requiredDocBn: 'জাতীয় পরিচয়পত্র (NID) ও মেডিকেল ফিটনেস সনদ',
     requiredDocEn: 'National ID (NID) & Medical Fitness Certificate',
     officialLink: 'https://services.nidw.gov.bd',
+    stepsBn: [
+      'ন্যূনতম ১৮ বছর বয়স হলে services.nidw.gov.bd থেকে আপনার বৈধ এনআইডি নিশ্চিত করুন।',
+      'রেজিস্টার্ড এমবিবিএস চিকিৎসক থেকে নির্ধারিত ফরমে মেডিকেল ফিটনেস সনদ ও রক্তের গ্রুপ রিপোর্ট সংগ্রহ করুন।',
+      'এরপর bsp.brta.gov.bd পোর্টালে এনআইডি দিয়ে অ্যাকাউন্ট খুলে লার্নার লাইসেন্স আবেদন শুরু করুন।',
+    ],
+    stepsEn: [
+      'Ensure you are 18+ and hold a valid NID via services.nidw.gov.bd.',
+      'Obtain a signed Medical Fitness Certificate from a registered MBBS doctor and a blood group report.',
+      'Create an account on bsp.brta.gov.bd using your NID to apply for your Learner Driving License.',
+    ],
   },
 
   // 8. TIN Registration
@@ -212,6 +342,16 @@ const VERIFIED_PREREQUISITES = [
     requiredDocBn: '১০ বা ১৭ ডিজিটের এনআইডি ও সচল মোবাইল নম্বর',
     requiredDocEn: '10 or 17 digit NID & active registered mobile number',
     officialLink: 'https://services.nidw.gov.bd',
+    stepsBn: [
+      'আপনার ১০ বা ১৭ ডিজিটের এনআইডি নম্বর ও জন্ম তারিখ যাচাই করে নিন।',
+      'এনআইডির বিপরীতে বায়োমেট্রিক নিবন্ধিত সচল একটি মোবাইল নম্বর হাতে রাখুন (OTP যাচাইয়ের জন্য)।',
+      'তথ্য প্রস্তুত থাকলে secure.incometax.gov.bd-এ রেজিস্ট্রেশন করে ই-টিআইএন সনদ নিন।',
+    ],
+    stepsEn: [
+      'Confirm your 10- or 17-digit NID number and exact date of birth.',
+      'Keep an active SIM card biometrically registered under your NID ready for OTP verification.',
+      'Proceed to secure.incometax.gov.bd to register and download your e-TIN certificate.',
+    ],
   },
 ];
 

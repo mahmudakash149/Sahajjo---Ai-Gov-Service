@@ -53,10 +53,14 @@ describe('FR27-FR29 Offline-Capable Features Test Suite', () => {
     assert.equal(passportPrereqs[1].stepOrder, 2);
     assert.equal(passportPrereqs[1].prerequisiteServiceId, 2);
     assert.ok(passportPrereqs[0].officialLink.startsWith('https://'));
+    assert.ok(Array.isArray(passportPrereqs[0].steps) && passportPrereqs[0].steps.length >= 2);
+    assert.ok(Array.isArray(passportPrereqs[0].stepsBn) && passportPrereqs[0].stepsBn.length >= 2);
+    assert.ok(Array.isArray(passportPrereqs[0].stepsEn) && passportPrereqs[0].stepsEn.length >= 2);
 
     const nidPrereqs = await getPrerequisites(2, 'new', 'bn');
     assert.ok(nidPrereqs.length >= 1);
     assert.equal(nidPrereqs[0].prerequisiteServiceId, 1);
+    assert.ok(Array.isArray(nidPrereqs[0].steps) && nidPrereqs[0].steps.length >= 2);
 
     const outOfScopePrereqs = await getPrerequisites(0, 'new', 'en');
     assert.deepEqual(outOfScopePrereqs, []);

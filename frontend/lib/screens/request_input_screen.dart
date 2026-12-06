@@ -106,8 +106,39 @@ class _RequestInputScreenState extends State<RequestInputScreen> {
         trackingId: trackingId,
         initialAiDiagnosis: aiDiagnosis,
         onRefined: _loadHistory,
+        onApplyPrerequisite: (serviceId, title) {
+          Navigator.of(ctx).pop();
+          _startPrerequisiteRequest(serviceId, title);
+        },
       ),
     );
+  }
+
+  Future<void> _startPrerequisiteRequest(int serviceId, String title) async {
+    final isBn = context.read<AuthProvider>().lang == 'bn';
+    const promptsBn = <int, String>{
+      1: 'নতুন জন্ম নিবন্ধন সনদ আবেদন',
+      2: 'জাতীয় পরিচয়পত্র (NID) সেবা ও সংশোধন',
+      3: 'ই-পাসপোর্ট আবেদন',
+      4: 'ই-নামজারি (e-Mutation) আবেদন',
+      5: 'ট্রেড লাইসেন্স আবেদন',
+      6: 'মৃত্যু নিবন্ধন সনদ আবেদন',
+      7: 'ড্রাইভিং লাইসেন্স আবেদন',
+      8: 'ই-টিআইএন (e-TIN) নিবন্ধন আবেদন',
+    };
+    const promptsEn = <int, String>{
+      1: 'New Birth Registration Certificate application',
+      2: 'National ID (NID) registration or correction',
+      3: 'e-Passport application',
+      4: 'e-Mutation land record application',
+      5: 'Trade License application',
+      6: 'Death Registration Certificate application',
+      7: 'Driving License application',
+      8: 'e-TIN Registration application',
+    };
+    final query = (isBn ? promptsBn[serviceId] : promptsEn[serviceId]) ?? title;
+    _controller.text = query;
+    await _submit();
   }
 
   void _applySuggestion(String text) {
@@ -500,12 +531,14 @@ class GuidanceBottomSheetWidget extends StatefulWidget {
   final String trackingId;
   final Map<String, dynamic> initialAiDiagnosis;
   final VoidCallback onRefined;
+  final void Function(int serviceId, String title)? onApplyPrerequisite;
 
   const GuidanceBottomSheetWidget({
     super.key,
     required this.trackingId,
     required this.initialAiDiagnosis,
     required this.onRefined,
+    this.onApplyPrerequisite,
   });
 
   @override
@@ -641,7 +674,6 @@ class _GuidanceBottomSheetWidgetState extends State<GuidanceBottomSheetWidget> {
     final confidence = ((_ai['confidence'] ?? 0.9) * 100).toInt();
     final summary = _ai['summary']?.toString() ?? '';
     final docs = (_ai['requiredDocuments'] as List? ?? []).map((e) => e.toString()).toList();
-    final steps = (_ai['steps'] as List? ?? []).map((e) => e.toString()).toList();
 
     final rawQuestions = _ai['followUpQuestions'] as List? ?? [];
     final followUpQuestions = rawQuestions.whereType<Map>().toList();
@@ -1364,6 +1396,7 @@ class _GuidanceBottomSheetWidgetState extends State<GuidanceBottomSheetWidget> {
                   .toList(),
               strings: s,
               isBn: isBn,
+              onApplyService: widget.onApplyPrerequisite,
             ),
           ],
 
