@@ -50,7 +50,10 @@ class _RequestInputScreenState extends State<RequestInputScreen> {
     }
   }
 
-  Future<void> _submit() async {
+  Future<void> _submit({
+    String? prerequisiteForServiceName,
+    VoidCallback? onPrerequisiteCompleted,
+  }) async {
     final text = _controller.text.trim();
     final auth = context.read<AuthProvider>();
     final s = auth.s;
@@ -75,7 +78,12 @@ class _RequestInputScreenState extends State<RequestInputScreen> {
       final trackingId = reqData?['id']?.toString() ?? '–';
       final aiDiagnosis = reqData?['aiDiagnosis'] as Map<String, dynamic>?;
 
-      _showGuidanceBottomSheet(trackingId, aiDiagnosis);
+      _showGuidanceBottomSheet(
+        trackingId,
+        aiDiagnosis,
+        prerequisiteForServiceName: prerequisiteForServiceName,
+        onPrerequisiteCompleted: onPrerequisiteCompleted,
+      );
       _loadHistory();
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -92,8 +100,19 @@ class _RequestInputScreenState extends State<RequestInputScreen> {
     }
   }
 
-  void _showGuidanceBottomSheet(String trackingId, Map<String, dynamic>? aiDiagnosis) {
+  void _showGuidanceBottomSheet(
+    String trackingId,
+    Map<String, dynamic>? aiDiagnosis, {
+    String? prerequisiteForServiceName,
+    VoidCallback? onPrerequisiteCompleted,
+  }) {
     if (aiDiagnosis == null) return;
+    final isBn = context.read<AuthProvider>().lang == 'bn';
+    final originServiceName = (isBn
+            ? (aiDiagnosis['serviceNameBn'] ?? aiDiagnosis['serviceName'])
+            : (aiDiagnosis['serviceName'] ?? aiDiagnosis['serviceNameBn']))
+        ?.toString() ??
+        '';
 
     showModalBottomSheet(
       context: context,
@@ -106,15 +125,29 @@ class _RequestInputScreenState extends State<RequestInputScreen> {
         trackingId: trackingId,
         initialAiDiagnosis: aiDiagnosis,
         onRefined: _loadHistory,
+        prerequisiteForServiceName: prerequisiteForServiceName,
+        onPrerequisiteCompleted: onPrerequisiteCompleted,
         onApplyPrerequisite: (serviceId, title) {
           Navigator.of(ctx).pop();
-          _startPrerequisiteRequest(serviceId, title);
+          _startPrerequisiteRequest(
+            serviceId,
+            title,
+            originTrackingId: trackingId,
+            originServiceName: originServiceName,
+            originAiDiagnosis: aiDiagnosis,
+          );
         },
       ),
     );
   }
 
-  Future<void> _startPrerequisiteRequest(int serviceId, String title) async {
+  Future<void> _startPrerequisiteRequest(
+    int serviceId,
+    String title, {
+    required String originTrackingId,
+    required String originServiceName,
+    required Map<String, dynamic> originAiDiagnosis,
+  }) async {
     final isBn = context.read<AuthProvider>().lang == 'bn';
     const promptsBn = <int, String>{
       1: 'নতুন জন্ম নিবন্ধন সনদ আবেদন',
@@ -138,7 +171,13 @@ class _RequestInputScreenState extends State<RequestInputScreen> {
     };
     final query = (isBn ? promptsBn[serviceId] : promptsEn[serviceId]) ?? title;
     _controller.text = query;
-    await _submit();
+    await _submit(
+      prerequisiteForServiceName: originServiceName.isNotEmpty ? originServiceName : title,
+      onPrerequisiteCompleted: () {
+        if (!mounted) return;
+        _showGuidanceBottomSheet(originTrackingId, originAiDiagnosis);
+      },
+    );
   }
 
   void _applySuggestion(String text) {
@@ -532,6 +571,8 @@ class GuidanceBottomSheetWidget extends StatefulWidget {
   final Map<String, dynamic> initialAiDiagnosis;
   final VoidCallback onRefined;
   final void Function(int serviceId, String title)? onApplyPrerequisite;
+  final String? prerequisiteForServiceName;
+  final VoidCallback? onPrerequisiteCompleted;
 
   const GuidanceBottomSheetWidget({
     super.key,
@@ -539,6 +580,8 @@ class GuidanceBottomSheetWidget extends StatefulWidget {
     required this.initialAiDiagnosis,
     required this.onRefined,
     this.onApplyPrerequisite,
+    this.prerequisiteForServiceName,
+    this.onPrerequisiteCompleted,
   });
 
   @override
@@ -552,6 +595,7 @@ class _GuidanceBottomSheetWidgetState extends State<GuidanceBottomSheetWidget> {
   String? _refineError;
   Map<String, dynamic>? _checklist;
   bool _loadingChecklist = false;
+  String? _loadedChecklistLang;
 
   @override
   void initState() {
@@ -559,16 +603,26 @@ class _GuidanceBottomSheetWidgetState extends State<GuidanceBottomSheetWidget> {
     final existing = _ai['verifiedChecklist'];
     if (existing is Map) {
       _checklist = Map<String, dynamic>.from(existing);
-    } else {
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadChecklist());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final lang = context.read<AuthProvider>().lang;
+    if (_loadedChecklistLang != null && _loadedChecklistLang != lang) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _loadChecklist());
     }
   }
 
   Future<void> _loadChecklist() async {
     if (!mounted) return;
+    final auth = context.read<AuthProvider>();
+    final lang = auth.lang;
+    _loadedChecklistLang = lang;
     setState(() => _loadingChecklist = true);
     try {
-      final auth = context.read<AuthProvider>();
       final fetched = await auth.fetchRequestChecklist(widget.trackingId);
       if (mounted && fetched != null) {
         setState(() => _checklist = fetched);
@@ -702,6 +756,33 @@ class _GuidanceBottomSheetWidgetState extends State<GuidanceBottomSheetWidget> {
               ),
             ),
           ),
+
+          if (widget.prerequisiteForServiceName != null && widget.prerequisiteForServiceName!.isNotEmpty)
+            Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.indigo.shade50,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: Colors.indigo.shade200),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.account_tree_outlined, size: 16, color: Colors.indigo.shade800),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      '${s.prerequisiteForPrefix} ${widget.prerequisiteForServiceName}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.indigo.shade900,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
 
           // Top Header: AI Badge / Refined Badge & Tracking ID
           Row(
@@ -1101,10 +1182,12 @@ class _GuidanceBottomSheetWidgetState extends State<GuidanceBottomSheetWidget> {
                   padding: const EdgeInsets.symmetric(vertical: 10),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 ),
-                onPressed: () {
-                  Navigator.pop(context);
-                  Navigator.push(
-                    context,
+                onPressed: () async {
+                  final navigator = Navigator.of(context);
+                  final onDone = widget.onPrerequisiteCompleted;
+                  final prereqFor = widget.prerequisiteForServiceName;
+                  navigator.pop();
+                  final result = await navigator.push(
                     MaterialPageRoute(
                       builder: (_) => DocumentUploadScreen(
                         requestId: widget.trackingId,
@@ -1112,9 +1195,13 @@ class _GuidanceBottomSheetWidgetState extends State<GuidanceBottomSheetWidget> {
                         serviceId: _ai['serviceId'] ?? 0,
                         serviceName: serviceName,
                         requiredDocuments: docs,
+                        prerequisiteForServiceName: prereqFor,
                       ),
                     ),
                   );
+                  if (result is Map && result['prerequisiteCompleted'] == true) {
+                    onDone?.call();
+                  }
                 },
                 icon: const Icon(Icons.upload_file_outlined, size: 18),
                 label: Text(

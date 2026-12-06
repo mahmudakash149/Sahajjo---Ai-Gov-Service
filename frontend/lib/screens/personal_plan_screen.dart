@@ -12,6 +12,7 @@ class PersonalPlanScreen extends StatefulWidget {
   final String caseType;
   final List<dynamic>? uploadedDocs;
   final Map<String, dynamic>? readinessReport;
+  final String? prerequisiteForServiceName;
 
   const PersonalPlanScreen({
     super.key,
@@ -21,6 +22,7 @@ class PersonalPlanScreen extends StatefulWidget {
     this.caseType = 'new',
     this.uploadedDocs,
     this.readinessReport,
+    this.prerequisiteForServiceName,
   });
 
   @override
@@ -179,6 +181,11 @@ class _PersonalPlanScreenState extends State<PersonalPlanScreen> {
         final idx = _plans.indexWhere((p) => p['id'] == updated['id']);
         if (idx != -1) _plans[idx] = updated;
       });
+      if (widget.prerequisiteForServiceName != null && widget.prerequisiteForServiceName!.isNotEmpty) {
+        _showSnack(auth.s.prerequisiteCompletedReturnMsg);
+        Navigator.of(context).pop({'prerequisiteCompleted': true});
+        return;
+      }
       _showSnack(auth.s.planCompletedSuccessMsg);
     } on ApiException catch (e) {
       if (mounted) _showSnack(e.message, isError: true);
@@ -202,6 +209,32 @@ class _PersonalPlanScreenState extends State<PersonalPlanScreen> {
                 child: ListView(
                   padding: const EdgeInsets.all(16),
                   children: [
+                    if (widget.prerequisiteForServiceName != null && widget.prerequisiteForServiceName!.isNotEmpty)
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 12),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: Colors.indigo.shade50,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: Colors.indigo.shade200),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(Icons.account_tree_outlined, size: 16, color: Colors.indigo.shade800),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                '${s.prerequisiteForPrefix} ${widget.prerequisiteForServiceName}',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.indigo.shade900,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     if (_plans.length > 1) _buildPlanSelector(isBn),
                     _buildProgressCard(_activePlan!, isBn, s),
                     const SizedBox(height: 14),

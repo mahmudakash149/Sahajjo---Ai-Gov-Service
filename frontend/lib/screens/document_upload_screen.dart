@@ -12,6 +12,7 @@ class DocumentUploadScreen extends StatefulWidget {
   final int serviceId;
   final String serviceName;
   final List<String> requiredDocuments;
+  final String? prerequisiteForServiceName;
 
   const DocumentUploadScreen({
     super.key,
@@ -20,6 +21,7 @@ class DocumentUploadScreen extends StatefulWidget {
     required this.serviceId,
     required this.serviceName,
     required this.requiredDocuments,
+    this.prerequisiteForServiceName,
   });
 
   @override
@@ -322,6 +324,32 @@ class _DocumentUploadScreenState extends State<DocumentUploadScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          if (widget.prerequisiteForServiceName != null && widget.prerequisiteForServiceName!.isNotEmpty)
+            Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.indigo.shade50,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: Colors.indigo.shade200),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.account_tree_outlined, size: 16, color: Colors.indigo.shade800),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      '${s.prerequisiteForPrefix} ${widget.prerequisiteForServiceName}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.indigo.shade900,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           // Banner introducing FR11-FR15
           Container(
             padding: const EdgeInsets.all(14),
@@ -702,8 +730,8 @@ class _DocumentUploadScreenState extends State<DocumentUploadScreen> {
           padding: const EdgeInsets.symmetric(vertical: 14),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
-        onPressed: () {
-          Navigator.push(
+        onPressed: () async {
+          final result = await Navigator.push(
             context,
             MaterialPageRoute(
               builder: (_) => PersonalPlanScreen(
@@ -712,9 +740,13 @@ class _DocumentUploadScreenState extends State<DocumentUploadScreen> {
                 serviceName: widget.serviceName,
                 uploadedDocs: _uploadedFiles,
                 readinessReport: _readinessReport,
+                prerequisiteForServiceName: widget.prerequisiteForServiceName,
               ),
             ),
           );
+          if (mounted && result is Map && result['prerequisiteCompleted'] == true) {
+            Navigator.of(context).pop(result);
+          }
         },
         icon: const Icon(Icons.checklist_rtl, size: 18),
         label: Text(s.viewPlanBtn),
