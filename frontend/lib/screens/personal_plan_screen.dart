@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
+import '../widgets/fee_calculator_card.dart';
 import '../widgets/guidance_extras_cards.dart';
 
 /// Personal Step-by-Step Plan, Progress Tracking, Next Action & Reminders.
@@ -281,6 +282,11 @@ class _PersonalPlanScreenState extends State<PersonalPlanScreen> {
                     _buildProgressCard(_activePlan!, isBn, s),
                     const SizedBox(height: 14),
                     _buildNextActionCard(_activePlan!, isBn, s),
+                    const SizedBox(height: 14),
+                    FeeCalculatorCard(
+                      serviceId: (_activePlan!['serviceId'] as num?)?.toInt() ?? 0,
+                      isBn: isBn,
+                    ),
                     const SizedBox(height: 14),
                     _buildRemindersCard(_activePlan!, isBn, s),
                     const SizedBox(height: 14),
