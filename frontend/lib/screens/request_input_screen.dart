@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../l10n/strings.dart';
 import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
+import '../theme/gov_theme.dart';
 import '../widgets/guidance_extras_cards.dart';
 import 'document_upload_screen.dart';
 
@@ -219,58 +220,75 @@ class _RequestInputScreenState extends State<RequestInputScreen> {
       child: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         children: [
-          // Header Card
+          // Balanced White-and-Green GovTech Hero Card
           Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  const Color(0xFF006A4E).withValues(alpha: 0.08),
-                  const Color(0xFF006A4E).withValues(alpha: 0.02),
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFF006A4E).withValues(alpha: 0.2)),
+              color: GovTheme.surface,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: GovTheme.border),
+              boxShadow: GovTheme.cardShadow,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    const Icon(Icons.auto_awesome, color: Color(0xFF006A4E), size: 26),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        s.requestHeader,
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF006A4E),
-                        ),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: GovTheme.background,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: GovTheme.border),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: GovTheme.accentMint,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Icon(Icons.auto_awesome, color: GovTheme.primary, size: 20),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              s.requestHeader,
+                              style: const TextStyle(
+                                fontSize: 16.5,
+                                fontWeight: FontWeight.w800,
+                                color: GovTheme.textPrimary,
+                              ),
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: GovTheme.accentMint,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              isBn ? 'বাংলা' : 'English',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: GovTheme.primary,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: Colors.grey.shade300),
+                      const SizedBox(height: 8),
+                      Text(
+                        s.requestSubheader,
+                        style: const TextStyle(fontSize: 13, color: GovTheme.textSecondary, height: 1.4),
                       ),
-                      child: Text(
-                        isBn ? 'বাংলা' : 'English',
-                        style: TextStyle(fontSize: 11, color: Colors.grey.shade700, fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  s.requestSubheader,
-                  style: TextStyle(fontSize: 13, color: Colors.grey.shade700),
-                ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
 
                 // Multi-line Text Field
                 TextField(
