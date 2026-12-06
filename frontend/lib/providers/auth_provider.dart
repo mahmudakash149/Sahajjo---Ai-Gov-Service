@@ -357,6 +357,12 @@ class AuthProvider extends ChangeNotifier {
     return await _api.completePlan(_token!, planId);
   }
 
+  /// FR30: Delete all uploaded documents for current user
+  Future<void> deleteAllMyDocuments() async {
+    if (_token == null) throw ApiException('Not authenticated');
+    await _api.deleteAllMyDocuments(_token!);
+  }
+
   Future<void> logout() async {
     await _storage.delete(key: _tokenKey);
     _token = null;
