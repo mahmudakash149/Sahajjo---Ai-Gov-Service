@@ -69,9 +69,10 @@ class _PersonalPlanScreenState extends State<PersonalPlanScreen> {
       } else {
         final plans = await auth.fetchMyPlans();
         if (!mounted) return;
-        _plans = plans;
-        if (plans.isNotEmpty) {
-          _setActivePlan(plans.first);
+        final activePlans = plans.where((p) => !_isCompletedAndDone(p)).toList();
+        _plans = activePlans;
+        if (activePlans.isNotEmpty) {
+          _setActivePlan(activePlans.first);
         } else {
           _activePlan = null;
         }
@@ -83,6 +84,11 @@ class _PersonalPlanScreenState extends State<PersonalPlanScreen> {
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  bool _isCompletedAndDone(Map<String, dynamic> plan) {
+    final pct = (plan['progressPercent'] as num?)?.toInt() ?? 0;
+    return plan['isCompleted'] == true && pct >= 100;
   }
 
   void _setActivePlan(Map<String, dynamic> plan) {
@@ -111,9 +117,18 @@ class _PersonalPlanScreenState extends State<PersonalPlanScreen> {
       );
       if (!mounted) return;
       setState(() {
-        _setActivePlan(updated);
-        final idx = _plans.indexWhere((p) => p['id'] == updated['id']);
-        if (idx != -1) _plans[idx] = updated;
+        if (!_isStandalonePage && _isCompletedAndDone(updated)) {
+          _plans.removeWhere((p) => p['id'] == updated['id']);
+          if (_plans.isNotEmpty) {
+            _setActivePlan(_plans.first);
+          } else {
+            _activePlan = null;
+          }
+        } else {
+          _setActivePlan(updated);
+          final idx = _plans.indexWhere((p) => p['id'] == updated['id']);
+          if (idx != -1) _plans[idx] = updated;
+        }
       });
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -134,9 +149,18 @@ class _PersonalPlanScreenState extends State<PersonalPlanScreen> {
       );
       if (!mounted) return;
       setState(() {
-        _setActivePlan(updated);
-        final idx = _plans.indexWhere((p) => p['id'] == updated['id']);
-        if (idx != -1) _plans[idx] = updated;
+        if (!_isStandalonePage && _isCompletedAndDone(updated)) {
+          _plans.removeWhere((p) => p['id'] == updated['id']);
+          if (_plans.isNotEmpty) {
+            _setActivePlan(_plans.first);
+          } else {
+            _activePlan = null;
+          }
+        } else {
+          _setActivePlan(updated);
+          final idx = _plans.indexWhere((p) => p['id'] == updated['id']);
+          if (idx != -1) _plans[idx] = updated;
+        }
       });
       _showSnack(auth.s.referenceSavedMsg);
     } on ApiException catch (e) {
@@ -157,9 +181,18 @@ class _PersonalPlanScreenState extends State<PersonalPlanScreen> {
       );
       if (!mounted) return;
       setState(() {
-        _setActivePlan(updated);
-        final idx = _plans.indexWhere((p) => p['id'] == updated['id']);
-        if (idx != -1) _plans[idx] = updated;
+        if (!_isStandalonePage && _isCompletedAndDone(updated)) {
+          _plans.removeWhere((p) => p['id'] == updated['id']);
+          if (_plans.isNotEmpty) {
+            _setActivePlan(_plans.first);
+          } else {
+            _activePlan = null;
+          }
+        } else {
+          _setActivePlan(updated);
+          final idx = _plans.indexWhere((p) => p['id'] == updated['id']);
+          if (idx != -1) _plans[idx] = updated;
+        }
       });
     } on ApiException catch (e) {
       if (mounted) _showSnack(e.message, isError: true);
@@ -175,9 +208,18 @@ class _PersonalPlanScreenState extends State<PersonalPlanScreen> {
       final updated = await auth.completePlan(plan['id']);
       if (!mounted) return;
       setState(() {
-        _setActivePlan(updated);
-        final idx = _plans.indexWhere((p) => p['id'] == updated['id']);
-        if (idx != -1) _plans[idx] = updated;
+        if (!_isStandalonePage && _isCompletedAndDone(updated)) {
+          _plans.removeWhere((p) => p['id'] == updated['id']);
+          if (_plans.isNotEmpty) {
+            _setActivePlan(_plans.first);
+          } else {
+            _activePlan = null;
+          }
+        } else {
+          _setActivePlan(updated);
+          final idx = _plans.indexWhere((p) => p['id'] == updated['id']);
+          if (idx != -1) _plans[idx] = updated;
+        }
       });
       _showSnack(auth.s.planCompletedSuccessMsg);
     } on ApiException catch (e) {

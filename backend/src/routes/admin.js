@@ -13,5 +13,7 @@ router.get('/feedback', ctrl.getQaFeedback);
 router.patch('/feedback/:id', ctrl.markFeedbackReviewed);
 
 router.get('/users', ctrl.getUsersOverview);
+router.patch('/users/:id/role', ctrl.updateUserRole);
+router.patch('/users/:id/lock', ctrl.toggleUserLock);
 
 module.exports = router;

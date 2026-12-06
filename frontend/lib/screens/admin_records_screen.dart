@@ -413,6 +413,54 @@ class _AdminRecordsScreenState extends State<AdminRecordsScreen> {
     );
   }
 
+  Future<void> _toggleUserRole(Map<String, dynamic> user, bool isBn) async {
+    final currentRole = (user['role'] ?? 'citizen').toString();
+    final nextRole = currentRole == 'admin' ? 'citizen' : 'admin';
+    final auth = context.read<AuthProvider>();
+    try {
+      await auth.updateAdminUserRole(userId: user['id'], role: nextRole);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(isBn
+              ? 'ইউজারের রোল "$nextRole" হিসেবে হালনাগাদ হয়েছে'
+              : 'User role updated to $nextRole'),
+          backgroundColor: const Color(0xFF006A4E),
+        ),
+      );
+      _loadData();
+    } on ApiException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.message), backgroundColor: Colors.red.shade700),
+        );
+      }
+    }
+  }
+
+  Future<void> _toggleUserLock(Map<String, dynamic> user, bool currentlyLocked, bool isBn) async {
+    final auth = context.read<AuthProvider>();
+    try {
+      await auth.toggleAdminUserLock(userId: user['id'], locked: !currentlyLocked);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(!currentlyLocked
+              ? (isBn ? 'অ্যাকাউন্ট লক করা হয়েছে' : 'User account locked')
+              : (isBn ? 'অ্যাকাউন্ট আনলক করা হয়েছে' : 'User account unlocked')),
+          backgroundColor: const Color(0xFF006A4E),
+        ),
+      );
+      _loadData();
+    } on ApiException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.message), backgroundColor: Colors.red.shade700),
+        );
+      }
+    }
+  }
+
   Widget _buildUsersOverview(dynamic s, bool isBn) {
     final totalUsers = _userSummary['totalUsers'] ?? _usersOverview.length;
     final totalReqs = _userSummary['totalRequests'] ?? 0;
@@ -521,6 +569,12 @@ class _AdminRecordsScreenState extends State<AdminRecordsScreen> {
         ..._usersOverview.map((u) {
           final servicesUsed = (u['servicesUsed'] as List? ?? []).whereType<Map>().toList();
           final email = (u['email'] ?? '').toString();
+          final role = (u['role'] ?? 'citizen').toString();
+          final isSelf = u['id']?.toString() == context.read<AuthProvider>().user?['id']?.toString();
+          final lockedRaw = u['lockedUntil']?.toString();
+          final lockedDt = lockedRaw != null ? DateTime.tryParse(lockedRaw) : null;
+          final isLocked = lockedDt != null && lockedDt.isAfter(DateTime.now().toUtc());
+
           return Card(
             margin: const EdgeInsets.only(bottom: 8),
             child: Padding(
@@ -538,8 +592,18 @@ class _AdminRecordsScreenState extends State<AdminRecordsScreen> {
                           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
                         ),
                       ),
+                      if (isLocked) ...[
+                        Chip(
+                          label: Text(isBn ? 'লকড' : 'LOCKED',
+                              style: TextStyle(fontSize: 10, color: Colors.red.shade900)),
+                          backgroundColor: Colors.red.shade100,
+                          visualDensity: VisualDensity.compact,
+                          padding: EdgeInsets.zero,
+                        ),
+                        const SizedBox(width: 4),
+                      ],
                       Chip(
-                        label: Text((u['role'] ?? 'citizen').toString().toUpperCase(), style: const TextStyle(fontSize: 10)),
+                        label: Text(role.toUpperCase(), style: const TextStyle(fontSize: 10)),
                         visualDensity: VisualDensity.compact,
                         padding: EdgeInsets.zero,
                       ),
@@ -573,6 +637,38 @@ class _AdminRecordsScreenState extends State<AdminRecordsScreen> {
                           padding: EdgeInsets.zero,
                         );
                       }).toList(),
+                    ),
+                  ],
+                  if (!isSelf && u['id'] != null) ...[
+                    const Divider(height: 14),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        TextButton.icon(
+                          onPressed: () => _toggleUserRole(u, isBn),
+                          icon: const Icon(Icons.admin_panel_settings_outlined, size: 16),
+                          label: Text(
+                            role == 'admin'
+                                ? (isBn ? 'সিটিজেন করুন' : 'Make Citizen')
+                                : (isBn ? 'অ্যাডমিন করুন' : 'Make Admin'),
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        TextButton.icon(
+                          onPressed: () => _toggleUserLock(u, isLocked, isBn),
+                          style: TextButton.styleFrom(
+                            foregroundColor: isLocked ? const Color(0xFF006A4E) : Colors.red.shade700,
+                          ),
+                          icon: Icon(isLocked ? Icons.lock_open_outlined : Icons.lock_outline, size: 16),
+                          label: Text(
+                            isLocked
+                                ? (isBn ? 'আনলক' : 'Unlock')
+                                : (isBn ? 'লক করুন' : 'Lock'),
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ],

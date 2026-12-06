@@ -159,7 +159,7 @@ async function getUsersOverview(_req, res, next) {
     try {
       const [dbUsers] = await pool.execute(
         `SELECT id, full_name AS fullName, phone, email, preferred_language AS preferredLanguage,
-                role, last_login_at AS lastLoginAt, created_at AS createdAt
+                role, locked_until AS lockedUntil, last_login_at AS lastLoginAt, created_at AS createdAt
          FROM users
          ORDER BY id DESC`
       );
@@ -291,6 +291,60 @@ async function getUsersOverview(_req, res, next) {
   }
 }
 
+// UC-16: PATCH /api/admin/users/:id/role
+async function updateUserRole(req, res, next) {
+  try {
+    const targetId = Number(req.params.id);
+    const role = String(req.body?.role || '').trim().toLowerCase();
+    if (!Number.isInteger(targetId) || targetId <= 0) {
+      return res.status(400).json({ message: 'Invalid user ID' });
+    }
+    if (!['citizen', 'admin'].includes(role)) {
+      return res.status(400).json({ message: 'Role must be citizen or admin' });
+    }
+    if (targetId === Number(req.user.id) && role !== 'admin') {
+      return res.status(400).json({ message: 'You cannot remove your own admin role' });
+    }
+
+    const [result] = await pool.execute('UPDATE users SET role = ? WHERE id = ?', [role, targetId]);
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+    return res.json({ message: 'User role updated', userId: targetId, role });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+// UC-16: PATCH /api/admin/users/:id/lock
+async function toggleUserLock(req, res, next) {
+  try {
+    const targetId = Number(req.params.id);
+    const locked = Boolean(req.body?.locked);
+    if (!Number.isInteger(targetId) || targetId <= 0) {
+      return res.status(400).json({ message: 'Invalid user ID' });
+    }
+    if (targetId === Number(req.user.id) && locked) {
+      return res.status(400).json({ message: 'You cannot lock your own account' });
+    }
+
+    const sql = locked
+      ? 'UPDATE users SET locked_until = DATE_ADD(UTC_TIMESTAMP(), INTERVAL 365 DAY) WHERE id = ?'
+      : 'UPDATE users SET locked_until = NULL, failed_login_attempts = 0 WHERE id = ?';
+    const [result] = await pool.execute(sql, [targetId]);
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+    return res.json({
+      message: locked ? 'User account locked' : 'User account unlocked',
+      userId: targetId,
+      locked,
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
 module.exports = {
   getRecords,
   addRecord,
@@ -299,4 +353,6 @@ module.exports = {
   getQaFeedback,
   markFeedbackReviewed,
   getUsersOverview,
+  updateUserRole,
+  toggleUserLock,
 };

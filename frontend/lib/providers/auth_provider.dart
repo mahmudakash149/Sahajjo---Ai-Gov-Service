@@ -249,6 +249,16 @@ class AuthProvider extends ChangeNotifier {
     return await _api.getAdminUsers(_token!);
   }
 
+  Future<void> updateAdminUserRole({required dynamic userId, required String role}) async {
+    if (_token == null) throw ApiException('Not authenticated');
+    await _api.updateAdminUserRole(_token!, userId: userId, role: role);
+  }
+
+  Future<void> toggleAdminUserLock({required dynamic userId, required bool locked}) async {
+    if (_token == null) throw ApiException('Not authenticated');
+    await _api.toggleAdminUserLock(_token!, userId: userId, locked: locked);
+  }
+
   Future<void> updateProfile({
     required String fullName,
     required String phone,

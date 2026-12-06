@@ -430,6 +430,28 @@ class ApiService {
             headers: {'Authorization': 'Bearer $token'},
           ));
 
+  Future<Map<String, dynamic>> updateAdminUserRole(
+    String token, {
+    required dynamic userId,
+    required String role,
+  }) async =>
+      _send(() => http.patch(
+            _u('/admin/users/$userId/role'),
+            headers: {..._json, 'Authorization': 'Bearer $token'},
+            body: jsonEncode({'role': role}),
+          ));
+
+  Future<Map<String, dynamic>> toggleAdminUserLock(
+    String token, {
+    required dynamic userId,
+    required bool locked,
+  }) async =>
+      _send(() => http.patch(
+            _u('/admin/users/$userId/lock'),
+            headers: {..._json, 'Authorization': 'Bearer $token'},
+            body: jsonEncode({'locked': locked}),
+          ));
+
   Future<Map<String, dynamic>> updateProfile(
     String token, {
     required String fullName,
