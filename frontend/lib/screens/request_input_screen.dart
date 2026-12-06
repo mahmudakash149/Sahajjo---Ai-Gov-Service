@@ -784,45 +784,6 @@ class _GuidanceBottomSheetWidgetState extends State<GuidanceBottomSheetWidget> {
               ),
             ),
 
-          // Top Header: AI Badge / Refined Badge & Tracking ID
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: (isRefined ? Colors.green : const Color(0xFF006A4E)).withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      isRefined ? Icons.verified : Icons.auto_awesome,
-                      color: isRefined ? Colors.green.shade800 : const Color(0xFF006A4E),
-                      size: 16,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      isRefined ? s.refinedBadge : s.aiPoweredBadge,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: isRefined ? Colors.green.shade800 : const Color(0xFF006A4E),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Text(
-                '#REQ-${widget.trackingId}',
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.grey),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 16),
-
           // Identified Service Card
           Container(
             padding: const EdgeInsets.all(16),
