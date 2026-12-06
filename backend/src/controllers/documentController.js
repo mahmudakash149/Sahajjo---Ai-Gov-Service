@@ -349,6 +349,43 @@ async function deleteDocument(req, res, next) {
   }
 }
 
+/**
+ * DELETE /api/documents/my/all
+ * FR30: Delete all uploaded documents belonging to the authenticated citizen.
+ */
+async function deleteAllMyDocuments(req, res, next) {
+  try {
+    const userId = req.user.id;
+    const keysToDelete = [];
+
+    try {
+      const [rows] = await pool.execute('SELECT s3_key FROM request_documents WHERE user_id = ?', [userId]);
+      for (const r of rows) {
+        if (r.s3_key) keysToDelete.push(r.s3_key);
+      }
+      await pool.execute('DELETE FROM request_documents WHERE user_id = ?', [userId]);
+    } catch (_dbErr) {
+      // Fallback to in-memory store
+    }
+
+    for (let i = inMemoryDocs.length - 1; i >= 0; i--) {
+      if (Number(inMemoryDocs[i].userId) === Number(userId)) {
+        if (inMemoryDocs[i].s3Key) keysToDelete.push(inMemoryDocs[i].s3Key);
+        inMemoryDocs.splice(i, 1);
+      }
+    }
+    saveFallbackStore(inMemoryDocs);
+
+    for (const key of new Set(keysToDelete)) {
+      await s3Service.deleteObject(key);
+    }
+
+    return res.json({ message: 'All your documents have been deleted', deletedCount: keysToDelete.length });
+  } catch (err) {
+    return next(err);
+  }
+}
+
 module.exports = {
   presignUpload,
   confirmUpload,
@@ -356,4 +393,5 @@ module.exports = {
   listByRequest,
   getReadinessReport,
   deleteDocument,
+  deleteAllMyDocuments,
 };
