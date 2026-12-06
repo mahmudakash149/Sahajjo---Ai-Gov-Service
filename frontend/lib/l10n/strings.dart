@@ -104,7 +104,7 @@ class S {
 
   // FR8-FR10 Verified Q&A
   String get tabAskQa => _t('প্রশ্ন করুন', 'Ask AI');
-  String get askQaTitle => _t('যাচাইকৃত প্রশ্নোত্তর (FR8-FR10)', 'Verified Q&A (FR8-FR10)');
+  String get askQaTitle => _t('যাচাইকৃত প্রশ্নোত্তর', 'Verified Q&A');
   String get askQaSubtitle => _t(
         'শুধুমাত্র যাচাইকৃত সরকারি ডাটাবেজ থেকে উৎস ও তারিখসহ উত্তর পান।',
         'Get answers strictly from verified government records with official sources.',

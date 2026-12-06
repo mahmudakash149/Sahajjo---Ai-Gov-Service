@@ -36,6 +36,10 @@ class _AdminRecordsScreenState extends State<AdminRecordsScreen> {
   List<Map<String, dynamic>> _feedback = [];
   Map<String, dynamic> _userSummary = {};
   List<Map<String, dynamic>> _usersOverview = [];
+  List<Map<String, dynamic>> _checklistDocs = [];
+  List<Map<String, dynamic>> _checklistFees = [];
+  List<Map<String, dynamic>> _checklistOffices = [];
+  List<Map<String, dynamic>> _unverifiedQuestions = [];
 
   @override
   void initState() {
@@ -63,12 +67,18 @@ class _AdminRecordsScreenState extends State<AdminRecordsScreen> {
       );
       final fb = await auth.fetchAdminFeedback();
       final usersData = await auth.fetchAdminUsers();
+      final checklistsData = await auth.fetchAdminChecklists(serviceId: _serviceFilter);
+      final unverifiedData = await auth.fetchAdminUnverifiedQuestions();
       if (!mounted) return;
       setState(() {
         _records = recs;
         _feedback = fb;
         _userSummary = Map<String, dynamic>.from(usersData['summary'] as Map? ?? {});
         _usersOverview = (usersData['users'] as List? ?? []).map((e) => Map<String, dynamic>.from(e)).toList();
+        _checklistDocs = (checklistsData['documents'] as List? ?? []).map((e) => Map<String, dynamic>.from(e)).toList();
+        _checklistFees = (checklistsData['fees'] as List? ?? []).map((e) => Map<String, dynamic>.from(e)).toList();
+        _checklistOffices = (checklistsData['offices'] as List? ?? []).map((e) => Map<String, dynamic>.from(e)).toList();
+        _unverifiedQuestions = unverifiedData;
         _loading = false;
       });
     } on ApiException catch (e) {
@@ -83,7 +93,7 @@ class _AdminRecordsScreenState extends State<AdminRecordsScreen> {
   Future<void> _openRecordEditor([Map<String, dynamic>? existing]) async {
     final auth = context.read<AuthProvider>();
     final s = auth.s;
-    final isEdit = existing != null;
+    final isEdit = existing != null && existing['id'] != null;
 
     int selectedService = existing?['serviceId'] as int? ?? 1;
     String caseType = existing?['caseType']?.toString() ?? 'all';
@@ -259,13 +269,16 @@ class _AdminRecordsScreenState extends State<AdminRecordsScreen> {
               ],
             ),
           ),
-          Padding(
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: SegmentedButton<int>(
               segments: [
                 ButtonSegment(value: 0, label: Text('${s.adminRecordsTab} (${_records.length})')),
                 ButtonSegment(value: 1, label: Text('${s.adminFeedbackTab} (${_feedback.length})')),
                 ButtonSegment(value: 2, label: Text('${s.adminUsersTab} (${_usersOverview.length})')),
+                ButtonSegment(value: 3, label: Text(isBn ? 'চেকলিস্ট ও ফি' : 'Checklists & Fees')),
+                ButtonSegment(value: 4, label: Text(isBn ? 'অযাচাইকৃত প্রশ্ন (${_unverifiedQuestions.length})' : 'Not Verified (${_unverifiedQuestions.length})')),
               ],
               selected: {_subTab},
               onSelectionChanged: (sel) => setState(() => _subTab = sel.first),
@@ -313,7 +326,11 @@ class _AdminRecordsScreenState extends State<AdminRecordsScreen> {
                         ? _buildRecordsList(s, isBn)
                         : _subTab == 1
                             ? _buildFeedbackList(s)
-                            : _buildUsersOverview(s, isBn),
+                            : _subTab == 2
+                                ? _buildUsersOverview(s, isBn)
+                                : _subTab == 3
+                                    ? _buildChecklistsEditor(isBn)
+                                    : _buildUnverifiedInsights(isBn),
           ),
         ],
       ),
@@ -678,5 +695,312 @@ class _AdminRecordsScreenState extends State<AdminRecordsScreen> {
         }),
       ],
     );
+  }
+
+  Widget _buildChecklistsEditor(bool isBn) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 80),
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              isBn ? 'প্রয়োজনীয় কাগজপত্র (${_checklistDocs.length})' : 'Verified Documents (${_checklistDocs.length})',
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5),
+            ),
+            TextButton.icon(
+              onPressed: () => _openDocDialog(isBn: isBn),
+              icon: const Icon(Icons.add, size: 18),
+              label: Text(isBn ? 'যোগ করুন' : 'Add Doc'),
+            ),
+          ],
+        ),
+        ..._checklistDocs.map((d) => Card(
+              margin: const EdgeInsets.only(bottom: 8),
+              child: ListTile(
+                title: Text(isBn ? (d['nameBn'] ?? '') : (d['nameEn'] ?? ''),
+                    style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                subtitle: Text('${_serviceNamesEn[d['serviceId']] ?? 'Service ${d['serviceId']}'} • ${d['caseType']}',
+                    style: const TextStyle(fontSize: 11.5)),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.edit_outlined, size: 18),
+                      onPressed: () => _openDocDialog(existing: d, isBn: isBn),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.delete_outline, size: 18, color: Colors.red),
+                      onPressed: () async {
+                        await context.read<AuthProvider>().deleteAdminChecklistDoc(d['id']);
+                        _loadData();
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            )),
+        const SizedBox(height: 14),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              isBn ? 'সরকারি ফি (${_checklistFees.length})' : 'Verified Fees (${_checklistFees.length})',
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5),
+            ),
+            TextButton.icon(
+              onPressed: () => _openFeeDialog(isBn: isBn),
+              icon: const Icon(Icons.add, size: 18),
+              label: Text(isBn ? 'যোগ করুন' : 'Add Fee'),
+            ),
+          ],
+        ),
+        ..._checklistFees.map((f) => Card(
+              margin: const EdgeInsets.only(bottom: 8),
+              child: ListTile(
+                title: Text(isBn ? (f['labelBn'] ?? '') : (f['labelEn'] ?? ''),
+                    style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                subtitle: Text('${_serviceNamesEn[f['serviceId']] ?? 'Service ${f['serviceId']}'} • ${f['caseType']} • BDT ${f['amountBdt']}',
+                    style: const TextStyle(fontSize: 11.5)),
+                trailing: IconButton(
+                  icon: const Icon(Icons.edit_outlined, size: 18),
+                  onPressed: () => _openFeeDialog(existing: f, isBn: isBn),
+                ),
+              ),
+            )),
+        const SizedBox(height: 14),
+        Text(
+          isBn ? 'সরকারি অফিস (${_checklistOffices.length})' : 'Verified Offices (${_checklistOffices.length})',
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5),
+        ),
+        const SizedBox(height: 6),
+        ..._checklistOffices.map((o) => Card(
+              margin: const EdgeInsets.only(bottom: 8),
+              child: ListTile(
+                title: Text(isBn ? (o['nameBn'] ?? '') : (o['nameEn'] ?? ''),
+                    style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                subtitle: Text('${isBn ? (o['addressBn'] ?? '') : (o['addressEn'] ?? '')}\n${o['contactInfo'] ?? ''}',
+                    style: const TextStyle(fontSize: 11.5)),
+                isThreeLine: true,
+                trailing: IconButton(
+                  icon: const Icon(Icons.edit_outlined, size: 18),
+                  onPressed: () => _openOfficeDialog(existing: o, isBn: isBn),
+                ),
+              ),
+            )),
+      ],
+    );
+  }
+
+  Widget _buildUnverifiedInsights(bool isBn) {
+    if (_unverifiedQuestions.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            isBn
+                ? 'সাম্প্রতিক কোনো "অযাচাইকৃত" প্রশ্ন নেই।'
+                : 'No recent "Not Verified" citizen questions.',
+            style: TextStyle(color: Colors.grey.shade600),
+          ),
+        ),
+      );
+    }
+
+    return ListView.builder(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 80),
+      itemCount: _unverifiedQuestions.length,
+      itemBuilder: (_, i) {
+        final q = _unverifiedQuestions[i];
+        final questionText = (q['question'] ?? '').toString();
+        final dateStr = (q['createdAt'] ?? '').toString();
+        return Card(
+          margin: const EdgeInsets.only(bottom: 8),
+          child: ListTile(
+            leading: Icon(Icons.help_outline, color: Colors.amber.shade800),
+            title: Text(questionText, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+            subtitle: dateStr.isNotEmpty
+                ? Text(dateStr.length >= 10 ? dateStr.substring(0, 10) : dateStr,
+                    style: const TextStyle(fontSize: 11))
+                : null,
+            trailing: FilledButton.tonal(
+              onPressed: () {
+                _openRecordEditor({
+                  'serviceId': 1,
+                  'caseType': 'all',
+                  'keywords': questionText,
+                  'contentBn': '',
+                  'contentEn': '',
+                  'sourceName': '',
+                  'officialLink': 'https://bangladesh.gov.bd',
+                  'verificationDate': DateTime.now().toIso8601String().substring(0, 10),
+                });
+              },
+              child: Text(isBn ? 'রেকর্ড যোগ' : 'Create Record', style: const TextStyle(fontSize: 11.5)),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _openDocDialog({Map<String, dynamic>? existing, required bool isBn}) async {
+    int serviceId = (existing?['serviceId'] as num?)?.toInt() ?? 1;
+    String caseType = (existing?['caseType'] ?? 'new').toString();
+    final nameBnCtrl = TextEditingController(text: existing?['nameBn'] ?? '');
+    final nameEnCtrl = TextEditingController(text: existing?['nameEn'] ?? '');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setS) => AlertDialog(
+          title: Text(existing == null ? (isBn ? 'নতুন নথি যোগ' : 'Add Document') : (isBn ? 'নথি সম্পাদনা' : 'Edit Document')),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DropdownButtonFormField<int>(
+                value: serviceId,
+                decoration: InputDecoration(labelText: isBn ? 'সেবা' : 'Service'),
+                items: [1, 2, 3, 4, 5]
+                    .map((id) => DropdownMenuItem(value: id, child: Text(_serviceNamesEn[id] ?? '$id')))
+                    .toList(),
+                onChanged: (v) => setS(() => serviceId = v ?? 1),
+              ),
+              DropdownButtonFormField<String>(
+                value: caseType,
+                decoration: InputDecoration(labelText: isBn ? 'ধরন' : 'Case Type'),
+                items: ['new', 'correction', 'renewal']
+                    .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                    .toList(),
+                onChanged: (v) => setS(() => caseType = v ?? 'new'),
+              ),
+              TextField(controller: nameBnCtrl, decoration: const InputDecoration(labelText: 'Name (Bangla)')),
+              TextField(controller: nameEnCtrl, decoration: const InputDecoration(labelText: 'Name (English)')),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save')),
+          ],
+        ),
+      ),
+    );
+    if (ok == true && mounted) {
+      await context.read<AuthProvider>().saveAdminChecklistDoc(
+            id: existing?['id'],
+            payload: {
+              'serviceId': serviceId,
+              'caseType': caseType,
+              'nameBn': nameBnCtrl.text.trim(),
+              'nameEn': nameEnCtrl.text.trim(),
+              'isMandatory': true,
+            },
+          );
+      _loadData();
+    }
+  }
+
+  Future<void> _openFeeDialog({Map<String, dynamic>? existing, required bool isBn}) async {
+    int serviceId = (existing?['serviceId'] as num?)?.toInt() ?? 1;
+    String caseType = (existing?['caseType'] ?? 'new').toString();
+    final amountCtrl = TextEditingController(text: (existing?['amountBdt'] ?? 0).toString());
+    final labelBnCtrl = TextEditingController(text: existing?['labelBn'] ?? '');
+    final labelEnCtrl = TextEditingController(text: existing?['labelEn'] ?? '');
+    final linkCtrl = TextEditingController(text: existing?['sourceLink'] ?? 'https://bangladesh.gov.bd');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setS) => AlertDialog(
+          title: Text(existing == null ? (isBn ? 'নতুন ফি যোগ' : 'Add Fee') : (isBn ? 'ফি সম্পাদনা' : 'Edit Fee')),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButtonFormField<int>(
+                  value: serviceId,
+                  decoration: InputDecoration(labelText: isBn ? 'সেবা' : 'Service'),
+                  items: [1, 2, 3, 4, 5]
+                      .map((id) => DropdownMenuItem(value: id, child: Text(_serviceNamesEn[id] ?? '$id')))
+                      .toList(),
+                  onChanged: (v) => setS(() => serviceId = v ?? 1),
+                ),
+                DropdownButtonFormField<String>(
+                  value: caseType,
+                  decoration: InputDecoration(labelText: isBn ? 'ধরন' : 'Case Type'),
+                  items: ['new', 'correction', 'renewal']
+                      .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                      .toList(),
+                  onChanged: (v) => setS(() => caseType = v ?? 'new'),
+                ),
+                TextField(controller: amountCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Amount (BDT)')),
+                TextField(controller: labelBnCtrl, decoration: const InputDecoration(labelText: 'Label (Bangla)')),
+                TextField(controller: labelEnCtrl, decoration: const InputDecoration(labelText: 'Label (English)')),
+                TextField(controller: linkCtrl, decoration: const InputDecoration(labelText: 'Source Link')),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save')),
+          ],
+        ),
+      ),
+    );
+    if (ok == true && mounted) {
+      await context.read<AuthProvider>().saveAdminChecklistFee(
+            id: existing?['id'],
+            payload: {
+              'serviceId': serviceId,
+              'caseType': caseType,
+              'amountBdt': num.tryParse(amountCtrl.text.trim()) ?? 0,
+              'labelBn': labelBnCtrl.text.trim(),
+              'labelEn': labelEnCtrl.text.trim(),
+              'sourceLink': linkCtrl.text.trim(),
+            },
+          );
+      _loadData();
+    }
+  }
+
+  Future<void> _openOfficeDialog({required Map<String, dynamic> existing, required bool isBn}) async {
+    final nameBnCtrl = TextEditingController(text: existing['nameBn'] ?? '');
+    final nameEnCtrl = TextEditingController(text: existing['nameEn'] ?? '');
+    final addrBnCtrl = TextEditingController(text: existing['addressBn'] ?? '');
+    final addrEnCtrl = TextEditingController(text: existing['addressEn'] ?? '');
+    final contactCtrl = TextEditingController(text: existing['contactInfo'] ?? '');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(isBn ? 'অফিস সম্পাদনা' : 'Edit Office'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(controller: nameBnCtrl, decoration: const InputDecoration(labelText: 'Name (Bangla)')),
+              TextField(controller: nameEnCtrl, decoration: const InputDecoration(labelText: 'Name (English)')),
+              TextField(controller: addrBnCtrl, decoration: const InputDecoration(labelText: 'Address (Bangla)')),
+              TextField(controller: addrEnCtrl, decoration: const InputDecoration(labelText: 'Address (English)')),
+              TextField(controller: contactCtrl, decoration: const InputDecoration(labelText: 'Contact / Helpline')),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save')),
+        ],
+      ),
+    );
+    if (ok == true && mounted) {
+      await context.read<AuthProvider>().saveAdminChecklistOffice(
+            id: existing['id'],
+            payload: {
+              'nameBn': nameBnCtrl.text.trim(),
+              'nameEn': nameEnCtrl.text.trim(),
+              'addressBn': addrBnCtrl.text.trim(),
+              'addressEn': addrEnCtrl.text.trim(),
+              'contactInfo': contactCtrl.text.trim(),
+            },
+          );
+      _loadData();
+    }
   }
 }

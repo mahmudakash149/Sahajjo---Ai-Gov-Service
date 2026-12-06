@@ -259,6 +259,36 @@ class AuthProvider extends ChangeNotifier {
     await _api.toggleAdminUserLock(_token!, userId: userId, locked: locked);
   }
 
+  Future<Map<String, dynamic>> fetchAdminChecklists({int? serviceId, String? caseType}) async {
+    if (_token == null) return {'documents': [], 'fees': [], 'offices': []};
+    return await _api.getAdminChecklists(_token!, serviceId: serviceId, caseType: caseType);
+  }
+
+  Future<void> saveAdminChecklistDoc({dynamic id, required Map<String, dynamic> payload}) async {
+    if (_token == null) throw ApiException('Not authenticated');
+    await _api.saveAdminChecklistDoc(_token!, id: id, payload: payload);
+  }
+
+  Future<void> deleteAdminChecklistDoc(dynamic id) async {
+    if (_token == null) throw ApiException('Not authenticated');
+    await _api.deleteAdminChecklistDoc(_token!, id);
+  }
+
+  Future<void> saveAdminChecklistFee({dynamic id, required Map<String, dynamic> payload}) async {
+    if (_token == null) throw ApiException('Not authenticated');
+    await _api.saveAdminChecklistFee(_token!, id: id, payload: payload);
+  }
+
+  Future<void> saveAdminChecklistOffice({dynamic id, required Map<String, dynamic> payload}) async {
+    if (_token == null) throw ApiException('Not authenticated');
+    await _api.saveAdminChecklistOffice(_token!, id: id, payload: payload);
+  }
+
+  Future<List<Map<String, dynamic>>> fetchAdminUnverifiedQuestions() async {
+    if (_token == null) return [];
+    return await _api.getAdminUnverifiedQuestions(_token!);
+  }
+
   Future<void> updateProfile({
     required String fullName,
     required String phone,

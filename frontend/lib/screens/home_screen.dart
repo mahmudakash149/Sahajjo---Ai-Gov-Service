@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
 import '../theme/gov_theme.dart';
+import '../widgets/sahajjo_logo.dart';
 import 'admin_records_screen.dart';
 import 'ask_question_screen.dart';
 import 'catalog_screen.dart';
@@ -100,44 +101,47 @@ class _HomeScreenState extends State<HomeScreen> {
     final isBn = auth.lang == 'bn';
     final isDesktop = MediaQuery.of(context).size.width >= 900;
 
-    final pages = [
-      const RequestInputScreen(),
-      AskQuestionScreen(
-        onOpenCatalog: () => setState(() => _currentIndex = 2),
-      ),
-      const CatalogScreen(),
-      const PersonalPlanScreen(),
-      if (auth.isAdmin) const AdminRecordsScreen(),
-    ];
+    final pages = auth.isAdmin
+        ? <Widget>[const AdminRecordsScreen()]
+        : <Widget>[
+            const RequestInputScreen(),
+            AskQuestionScreen(
+              onOpenCatalog: () => setState(() => _currentIndex = 2),
+            ),
+            const CatalogScreen(),
+            const PersonalPlanScreen(),
+          ];
 
-    final navItems = <_NavItemData>[
-      _NavItemData(
-        label: s.tabRequest,
-        icon: Icons.support_agent_outlined,
-        selectedIcon: Icons.support_agent,
-      ),
-      _NavItemData(
-        label: s.tabAskQa,
-        icon: Icons.verified_user_outlined,
-        selectedIcon: Icons.verified_user,
-      ),
-      _NavItemData(
-        label: s.tabCatalog,
-        icon: Icons.grid_view_outlined,
-        selectedIcon: Icons.grid_view_rounded,
-      ),
-      _NavItemData(
-        label: s.tabMyPlan,
-        icon: Icons.checklist_rtl_outlined,
-        selectedIcon: Icons.checklist_rtl,
-      ),
-      if (auth.isAdmin)
-        _NavItemData(
-          label: s.tabAdmin,
-          icon: Icons.admin_panel_settings_outlined,
-          selectedIcon: Icons.admin_panel_settings,
-        ),
-    ];
+    final navItems = auth.isAdmin
+        ? <_NavItemData>[
+            _NavItemData(
+              label: s.tabAdmin,
+              icon: Icons.admin_panel_settings_outlined,
+              selectedIcon: Icons.admin_panel_settings,
+            ),
+          ]
+        : <_NavItemData>[
+            _NavItemData(
+              label: s.tabRequest,
+              icon: Icons.support_agent_outlined,
+              selectedIcon: Icons.support_agent,
+            ),
+            _NavItemData(
+              label: s.tabAskQa,
+              icon: Icons.verified_user_outlined,
+              selectedIcon: Icons.verified_user,
+            ),
+            _NavItemData(
+              label: s.tabCatalog,
+              icon: Icons.grid_view_outlined,
+              selectedIcon: Icons.grid_view_rounded,
+            ),
+            _NavItemData(
+              label: s.tabMyPlan,
+              icon: Icons.checklist_rtl_outlined,
+              selectedIcon: Icons.checklist_rtl,
+            ),
+          ];
 
     final safeIndex = _currentIndex >= pages.length ? 0 : _currentIndex;
 
@@ -161,14 +165,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     padding: const EdgeInsets.fromLTRB(18, 20, 18, 16),
                     child: Row(
                       children: [
-                        Container(
-                          width: 38,
-                          height: 38,
-                          decoration: BoxDecoration(
-                            color: GovTheme.primary,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: const Icon(Icons.assured_workload_rounded, color: Colors.white, size: 20),
+                        const SahajjoLogo(
+                          size: 38,
+                          strokeColor: Colors.white,
+                          backgroundColor: GovTheme.primary,
+                          borderRadius: 10,
                         ),
                         const SizedBox(width: 10),
                         Expanded(
@@ -388,14 +389,11 @@ class _HomeScreenState extends State<HomeScreen> {
         shape: const Border(bottom: BorderSide(color: GovTheme.border, width: 1)),
         title: Row(
           children: [
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                color: GovTheme.primary,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Icon(Icons.assured_workload_rounded, color: Colors.white, size: 19),
+            const SahajjoLogo(
+              size: 34,
+              strokeColor: Colors.white,
+              backgroundColor: GovTheme.primary,
+              borderRadius: 10,
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -461,24 +459,26 @@ class _HomeScreenState extends State<HomeScreen> {
         index: safeIndex,
         children: pages,
       ),
-      bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: GovTheme.border, width: 1)),
-        ),
-        child: NavigationBar(
-          selectedIndex: safeIndex,
-          onDestinationSelected: (idx) => setState(() => _currentIndex = idx),
-          destinations: navItems
-              .map(
-                (item) => NavigationDestination(
-                  icon: Icon(item.icon),
-                  selectedIcon: Icon(item.selectedIcon, color: GovTheme.primary),
-                  label: item.label,
-                ),
-              )
-              .toList(),
-        ),
-      ),
+      bottomNavigationBar: navItems.length >= 2
+          ? Container(
+              decoration: const BoxDecoration(
+                border: Border(top: BorderSide(color: GovTheme.border, width: 1)),
+              ),
+              child: NavigationBar(
+                selectedIndex: safeIndex,
+                onDestinationSelected: (idx) => setState(() => _currentIndex = idx),
+                destinations: navItems
+                    .map(
+                      (item) => NavigationDestination(
+                        icon: Icon(item.icon),
+                        selectedIcon: Icon(item.selectedIcon, color: GovTheme.primary),
+                        label: item.label,
+                      ),
+                    )
+                    .toList(),
+              ),
+            )
+          : null,
     );
   }
 }
