@@ -197,6 +197,8 @@ CREATE TABLE IF NOT EXISTS service_prerequisites (
   required_doc_bn         VARCHAR(300) NOT NULL,
   required_doc_en         VARCHAR(300) NOT NULL,
   official_link           VARCHAR(500) NOT NULL,
+  steps_bn                JSON         NULL,
+  steps_en                JSON         NULL,
   PRIMARY KEY (id),
   KEY idx_sp_service_case (service_id, case_type)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -518,9 +520,13 @@ async function initDatabase() {
         for (const p of VERIFIED_PREREQUISITES) {
           await pool.execute(
             `INSERT IGNORE INTO service_prerequisites
-             (id, service_id, case_type, prerequisite_service_id, step_order, title_bn, title_en, reason_bn, reason_en, required_doc_bn, required_doc_en, official_link)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            [p.id, p.serviceId, p.caseType, p.prerequisiteServiceId, p.stepOrder, p.titleBn, p.titleEn, p.reasonBn, p.reasonEn, p.requiredDocBn, p.requiredDocEn, p.officialLink]
+             (id, service_id, case_type, prerequisite_service_id, step_order, title_bn, title_en, reason_bn, reason_en, required_doc_bn, required_doc_en, official_link, steps_bn, steps_en)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [
+              p.id, p.serviceId, p.caseType, p.prerequisiteServiceId, p.stepOrder,
+              p.titleBn, p.titleEn, p.reasonBn, p.reasonEn, p.requiredDocBn, p.requiredDocEn, p.officialLink,
+              JSON.stringify(p.stepsBn || []), JSON.stringify(p.stepsEn || []),
+            ]
           );
         }
       }
