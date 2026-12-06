@@ -5,7 +5,9 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
+import '../widgets/fee_calculator_card.dart';
 import '../widgets/guidance_extras_cards.dart';
+import '../widgets/office_directory_sheet.dart';
 
 /// FR3: service catalog grouped by category, with search and a short description.
 class CatalogScreen extends StatefulWidget {
@@ -162,6 +164,29 @@ class _CatalogScreenState extends State<CatalogScreen> {
                       },
                     ),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+          child: SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(0xFF006A4E),
+                side: const BorderSide(color: Color(0xFF006A4E)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => OfficeDirectorySheet(isBn: bn)),
+                );
+              },
+              icon: const Icon(Icons.location_on_outlined, size: 18),
+              label: Text(bn
+                  ? 'অফিস লোকেশন ও সরকারি হেল্পলাইন (এক ট্যাপে কল)'
+                  : 'Office Finder & Helpline Quick-Dial'),
             ),
           ),
         ),
@@ -1023,6 +1048,15 @@ class _ServiceDetailsSheetState extends State<ServiceDetailsSheet> {
               );
             }(),
           ],
+
+          // Interactive Fee & Processing-Time Calculator
+          Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: FeeCalculatorCard(
+              serviceId: (widget.svc['id'] as num?)?.toInt() ?? 0,
+              isBn: bn,
+            ),
+          ),
 
           // FR29: Government Fees & Payment Guidance
           if (widget.svc['paymentGuidance'] is Map) ...[
