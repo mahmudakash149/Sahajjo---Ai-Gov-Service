@@ -372,9 +372,30 @@ async function getRequestChecklist(req, res, next) {
   }
 }
 
+async function updateRequestStatus(requestId, userId, status) {
+  try {
+    await pool.execute(
+      'UPDATE service_requests SET status = ? WHERE id = ? AND user_id = ?',
+      [status, requestId, userId]
+    );
+  } catch (err) {
+    console.warn('[Request Controller] DB updateRequestStatus warning:', err.message);
+  }
+
+  const memReq = inMemoryRequests.find(
+    (r) => String(r.id) === String(requestId) && String(r.userId) === String(userId)
+  );
+  if (memReq) {
+    memReq.status = status;
+    memReq.updatedAt = new Date().toISOString();
+    saveFallbackStore(inMemoryRequests);
+  }
+}
+
 module.exports = {
   createRequest,
   submitFollowUp,
   listMyRequests,
   getRequestChecklist,
+  updateRequestStatus,
 };

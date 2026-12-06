@@ -2,12 +2,16 @@ const fs = require('fs');
 const path = require('path');
 const pool = require('../db');
 const { ensurePlansTables } = require('../initDb');
+const { getFallbackPaymentGuidance } = require('../services/checklistService');
+const { updateRequestStatus } = require('./requestController');
 const {
   generatePlanTemplate,
   computeProgress,
   getNextRecommendedAction,
   buildPendingReminders,
   validateStepToggle,
+  getStepMiniGuidelines,
+  isPaymentStepTitle,
 } = require('../services/planService');
 
 const STORE_PATH = path.join(__dirname, '../../database/plans_store.json');
@@ -41,8 +45,60 @@ let memoryStepId = inMemoryPlans.reduce((max, p) => {
   return Math.max(max, stepMax);
 }, 0) + 1;
 
+function filterFeesForCase(items, caseType) {
+  if (!Array.isArray(items) || items.length <= 1) return items || [];
+  const patterns = {
+    new: /(new|নতুন|৪৫ দিন|within 45|প্রথম|first|completely free)/i,
+    correction: /(correction|সংশোধন|lost|হারানো|re-issue|পুনঃমুদ্রণ)/i,
+    renewal: /(renewal|নবায়ন|নবায়ন|renew|বকেয়া|বকেয়া)/i,
+  };
+  const rx = patterns[caseType];
+  if (!rx) return items;
+  const filtered = items.filter((line) => rx.test(String(line)));
+  return filtered.length > 0 ? filtered : items;
+}
+
+function buildServicePaymentGuidance(serviceId, caseType) {
+  const g = getFallbackPaymentGuidance(serviceId, caseType, 'bn');
+  if (!g) return null;
+  const gEn = getFallbackPaymentGuidance(serviceId, caseType, 'en');
+  return {
+    serviceId: g.serviceId,
+    caseType: caseType || g.caseType,
+    feeBreakdownBn: filterFeesForCase(g.feeBreakdownBn, caseType),
+    feeBreakdownEn: filterFeesForCase(g.feeBreakdownEn, caseType),
+    paymentMethodsBn: g.paymentMethodsBn,
+    paymentMethodsEn: g.paymentMethodsEn,
+    paymentStepsBn: g.paymentStepsBn,
+    paymentStepsEn: g.paymentStepsEn,
+    statusCheckLabelBn: g.statusCheckLabel,
+    statusCheckLabelEn: gEn ? gEn.statusCheckLabel : g.statusCheckLabel,
+    statusCheckUrl: g.statusCheckUrl,
+    troubleshootingBn: g.troubleshootingBn,
+    troubleshootingEn: g.troubleshootingEn,
+    sourceName: g.sourceName,
+    sourceLink: g.sourceLink,
+    lastVerifiedAt: g.lastVerifiedAt,
+  };
+}
+
 function hydratePlan(plan) {
-  const steps = [...(plan.steps || [])].sort((a, b) => a.stepOrder - b.stepOrder);
+  const steps = [...(plan.steps || [])]
+    .sort((a, b) => a.stepOrder - b.stepOrder)
+    .map((s) => {
+      const mini =
+        Array.isArray(s.miniStepsBn) && s.miniStepsBn.length > 0
+          ? { miniStepsBn: s.miniStepsBn, miniStepsEn: s.miniStepsEn }
+          : getStepMiniGuidelines(plan.serviceId, s.stepOrder, s.titleEn, s.titleBn);
+      return {
+        ...s,
+        isPaymentStep: typeof s.isPaymentStep === 'boolean'
+          ? s.isPaymentStep
+          : isPaymentStepTitle(s.titleEn, s.titleBn),
+        miniStepsBn: mini.miniStepsBn,
+        miniStepsEn: mini.miniStepsEn,
+      };
+    });
   const progressPercent = computeProgress(steps);
   const hydrated = {
     id: plan.id,
@@ -53,6 +109,7 @@ function hydratePlan(plan) {
     serviceNameEn: plan.serviceNameEn,
     caseType: plan.caseType || 'new',
     progressPercent,
+    isCompleted: Boolean(plan.isCompleted),
     referenceNumber: plan.referenceNumber || null,
     notificationsEnabled: plan.notificationsEnabled !== false,
     createdAt: plan.createdAt,
@@ -61,6 +118,7 @@ function hydratePlan(plan) {
   };
   hydrated.nextAction = getNextRecommendedAction(steps);
   hydrated.reminders = buildPendingReminders(hydrated);
+  hydrated.paymentGuidance = buildServicePaymentGuidance(hydrated.serviceId, hydrated.caseType);
   return hydrated;
 }
 
@@ -88,6 +146,7 @@ function mapDbPlanRow(row, stepRows) {
     serviceNameBn: row.service_name_bn,
     serviceNameEn: row.service_name_en,
     caseType: row.case_type,
+    isCompleted: Boolean(row.is_completed),
     referenceNumber: row.reference_number,
     notificationsEnabled: Boolean(row.notifications_enabled),
     createdAt: row.created_at,
@@ -414,6 +473,10 @@ async function toggleStep(req, res) {
 
       validation.target.isCompleted = markCompleted;
       validation.target.completedAt = markCompleted ? new Date().toISOString() : null;
+      if (!markCompleted && memPlan.isCompleted) {
+        memPlan.isCompleted = false;
+        await updateRequestStatus(memPlan.requestId, userId, 'in_progress');
+      }
       memPlan.progressPercent = computeProgress(memPlan.steps);
       memPlan.updatedAt = new Date().toISOString();
       saveFallbackStore(inMemoryPlans);
@@ -476,10 +539,69 @@ async function updatePlanSettings(req, res) {
   }
 }
 
+/**
+ * POST /api/plans/:planId/complete
+ * Mark a personal plan and its linked service request as completed (only when all steps are done).
+ */
+async function completePlan(req, res) {
+  try {
+    const userId = req.user.id;
+    const planId = Number(req.params.planId);
+
+    try {
+      const plan = await fetchDbPlanById(planId);
+      if (!plan || Number(plan.userId) !== Number(userId)) {
+        return res.status(404).json({ error: 'Plan not found' });
+      }
+      if (plan.progressPercent < 100) {
+        return res.status(409).json({
+          error: 'Complete all steps before marking the plan complete.',
+          messageBn: 'পরিকল্পনা সম্পন্ন করতে অনুগ্রহ করে আগে সকল ধাপ সম্পন্ন করুন।',
+          messageEn: 'Complete all steps before marking the plan complete.',
+        });
+      }
+
+      try {
+        await pool.execute('UPDATE personal_plans SET is_completed = 1 WHERE id = ?', [planId]);
+      } catch (_colErr) {
+        // Column may not exist in older tables; request status still updates below
+      }
+      await updateRequestStatus(plan.requestId, userId, 'completed');
+      const updated = await fetchDbPlanById(planId);
+      updated.isCompleted = true;
+      return res.json({ plan: updated });
+    } catch (_dbErr) {
+      const memPlan = inMemoryPlans.find(
+        (p) => Number(p.id) === planId && Number(p.userId) === Number(userId)
+      );
+      if (!memPlan) {
+        return res.status(404).json({ error: 'Plan not found' });
+      }
+      const pct = computeProgress(memPlan.steps);
+      if (pct < 100) {
+        return res.status(409).json({
+          error: 'Complete all steps before marking the plan complete.',
+          messageBn: 'পরিকল্পনা সম্পন্ন করতে অনুগ্রহ করে আগে সকল ধাপ সম্পন্ন করুন।',
+          messageEn: 'Complete all steps before marking the plan complete.',
+        });
+      }
+      memPlan.isCompleted = true;
+      memPlan.updatedAt = new Date().toISOString();
+      saveFallbackStore(inMemoryPlans);
+      await updateRequestStatus(memPlan.requestId, userId, 'completed');
+      return res.json({ plan: hydratePlan(memPlan) });
+    }
+  } catch (err) {
+    console.error('[Plan Controller] completePlan error:', err);
+    return res.status(500).json({ error: 'Failed to complete plan' });
+  }
+}
+
 module.exports = {
   generatePlan,
   listMyPlans,
   getPlanByRequest,
   toggleStep,
   updatePlanSettings,
+  completePlan,
 };

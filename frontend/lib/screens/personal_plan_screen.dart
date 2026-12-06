@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
+import '../widgets/guidance_extras_cards.dart';
 
 /// Personal Step-by-Step Plan, Progress Tracking, Next Action & Reminders.
 class PersonalPlanScreen extends StatefulWidget {
@@ -29,6 +30,7 @@ class PersonalPlanScreen extends StatefulWidget {
 class _PersonalPlanScreenState extends State<PersonalPlanScreen> {
   bool _loading = true;
   bool _savingRef = false;
+  bool _completing = false;
   List<Map<String, dynamic>> _plans = [];
   Map<String, dynamic>? _activePlan;
   final TextEditingController _refCtrl = TextEditingController();
@@ -164,6 +166,27 @@ class _PersonalPlanScreenState extends State<PersonalPlanScreen> {
     }
   }
 
+  Future<void> _completePlan() async {
+    final plan = _activePlan;
+    if (plan == null) return;
+    setState(() => _completing = true);
+    final auth = context.read<AuthProvider>();
+    try {
+      final updated = await auth.completePlan(plan['id']);
+      if (!mounted) return;
+      setState(() {
+        _setActivePlan(updated);
+        final idx = _plans.indexWhere((p) => p['id'] == updated['id']);
+        if (idx != -1) _plans[idx] = updated;
+      });
+      _showSnack(auth.s.planCompletedSuccessMsg);
+    } on ApiException catch (e) {
+      if (mounted) _showSnack(e.message, isError: true);
+    } finally {
+      if (mounted) setState(() => _completing = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
@@ -186,11 +209,13 @@ class _PersonalPlanScreenState extends State<PersonalPlanScreen> {
                     const SizedBox(height: 14),
                     _buildRemindersCard(_activePlan!, isBn, s),
                     const SizedBox(height: 14),
-                    _buildStepsList(_activePlan!, isBn),
+                    _buildStepsList(_activePlan!, isBn, s),
                     const SizedBox(height: 14),
                     _buildReferenceCard(s),
                     const SizedBox(height: 12),
                     _buildDisclaimer(s),
+                    const SizedBox(height: 16),
+                    _buildCompleteButton(_activePlan!, s),
                     const SizedBox(height: 24),
                   ],
                 ),
@@ -389,7 +414,7 @@ class _PersonalPlanScreenState extends State<PersonalPlanScreen> {
           children: [
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              activeColor: const Color(0xFF006A4E),
+              activeThumbColor: const Color(0xFF006A4E),
               title: Text(s.remindersTitle, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
               subtitle: Text(
                 notifOn ? s.notificationsToggle : s.notificationsInAppNote,
@@ -426,8 +451,13 @@ class _PersonalPlanScreenState extends State<PersonalPlanScreen> {
     );
   }
 
-  Widget _buildStepsList(Map<String, dynamic> plan, bool isBn) {
+  Widget _buildStepsList(Map<String, dynamic> plan, bool isBn, dynamic s) {
     final steps = (plan['steps'] as List? ?? []).cast<Map<String, dynamic>>();
+    final paymentGuidance = plan['paymentGuidance'] is Map
+        ? Map<String, dynamic>.from(plan['paymentGuidance'] as Map)
+        : null;
+    final nextOrder = (plan['nextAction'] is Map) ? plan['nextAction']['stepOrder'] : null;
+
     return Column(
       children: steps.map((step) {
         final order = step['stepOrder'] ?? 0;
@@ -436,6 +466,12 @@ class _PersonalPlanScreenState extends State<PersonalPlanScreen> {
         final desc = isBn ? (step['descriptionBn'] ?? '') : (step['descriptionEn'] ?? '');
         final due = step['dueDate']?.toString();
         final portal = step['portalUrl']?.toString();
+        final miniSteps = ((isBn ? step['miniStepsBn'] : step['miniStepsEn']) as List? ?? [])
+            .map((e) => e.toString())
+            .toList();
+        final isPaymentStep = step['isPaymentStep'] == true;
+        final hasSubContent = miniSteps.isNotEmpty || (isPaymentStep && paymentGuidance != null);
+        final expandByDefault = !done && (order == nextOrder || isPaymentStep);
 
         return Card(
           margin: const EdgeInsets.only(bottom: 10),
@@ -445,45 +481,119 @@ class _PersonalPlanScreenState extends State<PersonalPlanScreen> {
             borderRadius: BorderRadius.circular(12),
             side: BorderSide(color: done ? Colors.green.shade300 : Colors.grey.shade300),
           ),
-          child: CheckboxListTile(
-            value: done,
-            activeColor: const Color(0xFF006A4E),
-            controlAffinity: ListTileControlAffinity.leading,
-            onChanged: (val) => _toggleStep(step, val ?? false),
-            title: Text(
-              '$order. $title',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 14,
-                decoration: done ? TextDecoration.lineThrough : null,
-                color: done ? Colors.grey.shade700 : Colors.black87,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              CheckboxListTile(
+                value: done,
+                activeColor: const Color(0xFF006A4E),
+                controlAffinity: ListTileControlAffinity.leading,
+                onChanged: (val) => _toggleStep(step, val ?? false),
+                title: Text(
+                  '$order. $title',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14,
+                    decoration: done ? TextDecoration.lineThrough : null,
+                    color: done ? Colors.grey.shade700 : Colors.black87,
+                  ),
+                ),
+                subtitle: Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(desc, style: TextStyle(fontSize: 12.5, color: Colors.grey.shade800)),
+                      if (due != null && due.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(
+                            '${isBn ? 'সম্ভাব্য তারিখ' : 'Target'}: $due',
+                            style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
+                          ),
+                        ),
+                      if (portal != null && portal.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: SelectableText(
+                            portal,
+                            style: const TextStyle(fontSize: 11.5, color: Color(0xFF006A4E)),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
               ),
-            ),
-            subtitle: Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(desc, style: TextStyle(fontSize: 12.5, color: Colors.grey.shade800)),
-                  if (due != null && due.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Text(
-                        '${isBn ? 'সম্ভাব্য তারিখ' : 'Target'}: $due',
-                        style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
+              if (hasSubContent)
+                Theme(
+                  data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+                  child: ExpansionTile(
+                    initiallyExpanded: expandByDefault,
+                    tilePadding: const EdgeInsets.symmetric(horizontal: 14),
+                    childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+                    dense: true,
+                    leading: const Icon(Icons.subdirectory_arrow_right, size: 18, color: Color(0xFF006A4E)),
+                    title: Text(
+                      isBn
+                          ? 'ধাপের বিস্তারিত নির্দেশনা (${miniSteps.length})'
+                          : 'Step Mini-Guidelines (${miniSteps.length})',
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF006A4E),
                       ),
                     ),
-                  if (portal != null && portal.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: SelectableText(
-                        portal,
-                        style: const TextStyle(fontSize: 11.5, color: Color(0xFF006A4E)),
-                      ),
-                    ),
-                ],
-              ),
-            ),
+                    children: [
+                      if (miniSteps.isNotEmpty)
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: Colors.grey.shade50,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: Colors.grey.shade200),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: miniSteps.asMap().entries.map((entry) {
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: 5),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '$order.${entry.key + 1}',
+                                      style: const TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.bold,
+                                        color: Color(0xFF006A4E),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        entry.value,
+                                        style: TextStyle(fontSize: 12, color: Colors.grey.shade800, height: 1.3),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }).toList(),
+                          ),
+                        ),
+                      if (isPaymentStep && paymentGuidance != null) ...[
+                        const SizedBox(height: 10),
+                        PaymentGuidanceCard(
+                          paymentGuidance: paymentGuidance,
+                          strings: s,
+                          isBn: isBn,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+            ],
           ),
         );
       }).toList(),
@@ -533,6 +643,47 @@ class _PersonalPlanScreenState extends State<PersonalPlanScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildCompleteButton(Map<String, dynamic> plan, dynamic s) {
+    final steps = (plan['steps'] as List? ?? []).cast<Map<String, dynamic>>();
+    final allStepsDone = steps.isNotEmpty && steps.every((st) => st['isCompleted'] == true);
+    final isPlanCompleted = plan['isCompleted'] == true;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FilledButton.icon(
+          style: FilledButton.styleFrom(
+            backgroundColor: isPlanCompleted ? Colors.green.shade700 : const Color(0xFF006A4E),
+            disabledBackgroundColor: isPlanCompleted ? Colors.green.shade100 : Colors.grey.shade300,
+            disabledForegroundColor: isPlanCompleted ? Colors.green.shade900 : Colors.grey.shade600,
+            padding: const EdgeInsets.symmetric(vertical: 15),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+          onPressed: (allStepsDone && !isPlanCompleted && !_completing) ? _completePlan : null,
+          icon: _completing
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                )
+              : Icon(isPlanCompleted ? Icons.check_circle : Icons.task_alt_rounded),
+          label: Text(
+            isPlanCompleted ? s.planCompletedLabel : s.completePlanBtn,
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+          ),
+        ),
+        if (!allStepsDone && !isPlanCompleted) ...[
+          const SizedBox(height: 6),
+          Text(
+            s.completeAllStepsHint,
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+          ),
+        ],
+      ],
     );
   }
 

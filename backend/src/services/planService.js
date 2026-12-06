@@ -202,6 +202,70 @@ function addDaysIso(days) {
   return d.toISOString().slice(0, 10);
 }
 
+function isPaymentStepTitle(titleEn = '', titleBn = '') {
+  return /(fee|challan|pay|dcr|ফি|চালান|পরিশোধ)/i.test(`${titleEn} ${titleBn}`);
+}
+
+function getStepMiniGuidelines(serviceId, stepOrder, titleEn = '', titleBn = '') {
+  if (Number(stepOrder) === 1) {
+    return {
+      miniStepsBn: [
+        'সকল মূল কাগজপত্র ও স্পষ্ট ফটোকপি একত্রিত করুন।',
+        'সব নথিতে নিজের নাম, পিতা-মাতার নাম ও জন্মতারিখের বানান একই আছে কিনা মিলিয়ে দেখুন।',
+        'রেডিনেস রিপোর্টে কোনো নথি বাকি বা অসঙ্গতি থাকলে আবেদন শুরুর আগে তা সমাধান করুন।',
+      ],
+      miniStepsEn: [
+        'Gather all original documents along with clear photocopies.',
+        'Verify that your name, parents\' names, and date of birth match across every document.',
+        'Resolve any missing items or mismatches flagged in the Readiness Report before applying.',
+      ],
+    };
+  }
+
+  if (isPaymentStepTitle(titleEn, titleBn)) {
+    return {
+      miniStepsBn: [
+        'নিচের সরকারি ফি ও পেমেন্ট নির্দেশিকা অনুযায়ী আপনার কেসের সঠিক ফি নিশ্চিত করুন।',
+        'অনুমোদিত মাধ্যম (এ-চালান / বিকাশ / নগদ / ব্যাংক) ব্যবহার করে ফি পরিশোধ করুন।',
+        'পেমেন্ট সম্পন্ন হলে ট্রানজেকশন আইডি (TrxID) ও রসিদ/চালান কপি সংরক্ষণ করুন।',
+      ],
+      miniStepsEn: [
+        'Confirm the exact fee for your case using the Official Fee & Payment Guideline below.',
+        'Complete payment using an approved channel (A-Challan, MFS, or designated bank).',
+        'Save the Transaction ID (TrxID) and print/download the payment receipt or challan.',
+      ],
+    };
+  }
+
+  if (/(submit|fill|log in|online|portal|আবেদন|দাখিল|ফর্ম|লগইন)/i.test(`${titleEn} ${titleBn}`)) {
+    return {
+      miniStepsBn: [
+        'অফিসিয়াল পোর্টালে অ্যাকাউন্ট তৈরি বা লগইন করুন।',
+        'যাচাইকৃত কাগজপত্র দেখে নির্ভুলভাবে অনলাইন ফর্ম পূরণ করুন এবং প্রিন্ট/প্রিভিউ যাচাই করুন।',
+        'প্রয়োজনীয় স্ক্যান কপি আপলোড করে আবেদন সাবমিট করুন ও ট্র্যাকিং/অ্যাপ্লিকেশন স্লিপ ডাউনলোড করুন।',
+      ],
+      miniStepsEn: [
+        'Create an account or log in to the official government portal.',
+        'Fill in all form fields carefully using your verified documents and review the preview.',
+        'Upload scanned supporting documents, submit, and download the acknowledgement/tracking slip.',
+      ],
+    };
+  }
+
+  return {
+    miniStepsBn: [
+      'নির্ধারিত তারিখ ও সময়ে মূল কাগজপত্র ও আবেদন/রসিদ কপি সঙ্গে নিয়ে যান।',
+      'সংশ্লিষ্ট কাউন্টার বা কর্মকর্তার কাছে বায়োমেট্রিক/মূল নথি যাচাই সম্পন্ন করুন।',
+      'ডেলিভারি স্লিপ বা অনুমোদিত সনদ/কার্ড সংগ্রহ করে নিরাপদে সংরক্ষণ করুন।',
+    ],
+    miniStepsEn: [
+      'Bring all original documents, application copy, and payment receipt on the scheduled date.',
+      'Complete document verification or biometric enrollment at the designated office/counter.',
+      'Collect your delivery slip or final approved certificate/card and store it safely.',
+    ],
+  };
+}
+
 /**
  * FR16: Build a deterministic, ordered step-by-step plan from serviceId, caseType, answers, and uploadedDocs.
  */
@@ -256,12 +320,15 @@ function generatePlanTemplate({
       portalUrl: null,
       dueDate: addDaysIso(1),
       isCompleted: false,
+      isPaymentStep: false,
+      ...getStepMiniGuidelines(serviceId, 1),
     },
   ];
 
   wf.steps.forEach((s, idx) => {
+    const stepOrder = idx + 2;
     steps.push({
-      stepOrder: idx + 2,
+      stepOrder,
       titleBn: s.titleBn,
       titleEn: s.titleEn,
       descriptionBn: s.descriptionBn,
@@ -269,6 +336,8 @@ function generatePlanTemplate({
       portalUrl: s.portalUrl || null,
       dueDate: addDaysIso(s.daysOffset),
       isCompleted: false,
+      isPaymentStep: isPaymentStepTitle(s.titleEn, s.titleBn),
+      ...getStepMiniGuidelines(serviceId, stepOrder, s.titleEn, s.titleBn),
     });
   });
 
@@ -393,4 +462,6 @@ module.exports = {
   getNextRecommendedAction,
   buildPendingReminders,
   validateStepToggle,
+  getStepMiniGuidelines,
+  isPaymentStepTitle,
 };

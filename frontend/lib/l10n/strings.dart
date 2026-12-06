@@ -246,4 +246,11 @@ class S {
   String get referenceSavedMsg => _t('রেফারেন্স নম্বর সংরক্ষিত হয়েছে।', 'Reference number saved.');
   String get selfSubmitDisclaimer => _t('সহায়তা নোট: সহায়ক অ্যাপ আপনার পক্ষে আবেদন জমা দেয় না; এটি আপনাকে ধাপে ধাপে প্রস্তুত থাকতে ও অগ্রগতি ট্র্যাক করতে সাহায্য করে।', 'Note: Sahajjo does not submit applications for you; it guides your steps and tracks your progress.');
   String get dependencyBlockedFallback => _t('আগের ধাপ সম্পন্ন না করে এই ধাপটি সম্পন্ন করা যাবে না।', 'Please complete the previous step before marking this step complete.');
+  String get statusInProgress => _t('চলমান', 'In Progress');
+  String get statusCompleted => _t('সম্পন্ন', 'Completed');
+  String get completePlanBtn => _t('সম্পন্ন করুন', 'Complete');
+  String get planCompletedLabel => _t('সম্পন্ন হয়েছে', 'Completed');
+  String get completeAllStepsHint => _t('সকল ধাপ সম্পন্ন হলে বাটনটি সক্রিয় হবে', 'Complete all steps to activate this button');
+  String get planCompletedSuccessMsg => _t('অভিনন্দন! আপনার কর্মপরিকল্পনা সম্পন্ন হিসেবে চিহ্নিত হয়েছে।', 'Plan marked as completed!');
+  String get skipUploadHint => _t('আপনি কোনো নথি আপলোড করতে না চাইলে এই ধাপটি এড়িয়ে সরাসরি পরিকল্পনায় যেতে পারেন।', 'You can skip this option if you don\'t want to upload any document.');
 }

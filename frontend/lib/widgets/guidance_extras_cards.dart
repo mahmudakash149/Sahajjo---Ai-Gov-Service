@@ -199,7 +199,7 @@ class PaymentGuidanceCard extends StatelessWidget {
     final steps = ((g['paymentSteps'] ?? (isBn ? g['paymentStepsBn'] : g['paymentStepsEn'])) as List? ?? [])
         .map((e) => e.toString())
         .toList();
-    final statusLabel = (g['statusCheckLabel'] ?? '').toString();
+    final statusLabel = (g['statusCheckLabel'] ?? (isBn ? g['statusCheckLabelBn'] : g['statusCheckLabelEn']) ?? '').toString();
     final statusUrl = (g['statusCheckUrl'] ?? '').toString();
     final troubleshoot = (g['troubleshooting'] ?? (isBn ? g['troubleshootingBn'] : g['troubleshootingEn']) ?? '').toString();
 
