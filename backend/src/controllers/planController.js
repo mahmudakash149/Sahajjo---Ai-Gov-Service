@@ -146,7 +146,7 @@ function mapDbPlanRow(row, stepRows) {
     serviceNameBn: row.service_name_bn,
     serviceNameEn: row.service_name_en,
     caseType: row.case_type,
-    isCompleted: Boolean(row.is_completed),
+    isCompleted: Boolean(row.is_completed) || String(row.request_status || '').toLowerCase() === 'completed',
     referenceNumber: row.reference_number,
     notificationsEnabled: Boolean(row.notifications_enabled),
     createdAt: row.created_at,
@@ -156,7 +156,13 @@ function mapDbPlanRow(row, stepRows) {
 }
 
 async function fetchDbPlanById(planId) {
-  const [planRows] = await pool.execute('SELECT * FROM personal_plans WHERE id = ?', [planId]);
+  const [planRows] = await pool.execute(
+    `SELECT pp.*, sr.status AS request_status
+     FROM personal_plans pp
+     LEFT JOIN service_requests sr ON sr.id = pp.request_id
+     WHERE pp.id = ?`,
+    [planId]
+  );
   if (!planRows.length) return null;
   const [stepRows] = await pool.execute(
     'SELECT * FROM plan_steps WHERE plan_id = ? ORDER BY step_order ASC',
@@ -167,7 +173,11 @@ async function fetchDbPlanById(planId) {
 
 async function fetchDbPlansForUser(userId) {
   const [planRows] = await pool.execute(
-    'SELECT * FROM personal_plans WHERE user_id = ? ORDER BY updated_at DESC, id DESC',
+    `SELECT pp.*, sr.status AS request_status
+     FROM personal_plans pp
+     LEFT JOIN service_requests sr ON sr.id = pp.request_id
+     WHERE pp.user_id = ?
+     ORDER BY pp.updated_at DESC, pp.id DESC`,
     [userId]
   );
   const results = [];
@@ -564,7 +574,12 @@ async function completePlan(req, res) {
       try {
         await pool.execute('UPDATE personal_plans SET is_completed = 1 WHERE id = ?', [planId]);
       } catch (_colErr) {
-        // Column may not exist in older tables; request status still updates below
+        try {
+          await pool.execute('ALTER TABLE personal_plans ADD COLUMN is_completed TINYINT(1) NOT NULL DEFAULT 0');
+          await pool.execute('UPDATE personal_plans SET is_completed = 1 WHERE id = ?', [planId]);
+        } catch (_altErr) {
+          // Request status still updates below
+        }
       }
       await updateRequestStatus(plan.requestId, userId, 'completed');
       const updated = await fetchDbPlanById(planId);
