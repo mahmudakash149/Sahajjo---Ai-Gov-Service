@@ -15,6 +15,7 @@ const {
   getVerifiedChecklist,
 } = require('../src/services/checklistService');
 const { FALLBACK_SERVICES } = require('../src/controllers/serviceController');
+const { isPaymentStepTitle } = require('../src/services/planService');
 const {
   listAllRecords,
   loadActiveRecords,
@@ -206,5 +207,16 @@ describe('FR27-FR29 Offline-Capable Features Test Suite', () => {
       }
     );
     assert.equal(badRes.statusCode, 400);
+  });
+
+  it('Plan payment detection does not misclassify Bangla "অফিসে" (office) as "ফি" (fee)', () => {
+    assert.equal(
+      isPaymentStepTitle('Election Office Verification & Collection', 'নির্বাচন অফিসে যাচাই ও এনআইডি গ্রহণ'),
+      false
+    );
+    assert.equal(
+      isPaymentStepTitle('Pay Official NID Fee', 'সংশোধন ফি পরিশোধ (বিকাশ/নগদ/রকেট)'),
+      true
+    );
   });
 });

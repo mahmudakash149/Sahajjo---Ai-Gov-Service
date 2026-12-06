@@ -194,6 +194,12 @@ class S {
   String get openPrereqService => _t('সেবা দেখুন', 'View Service');
   String get prereqStepsLabel => _t('করণীয় ধাপসমূহ:', 'Step-by-Step Guidelines:');
   String get applyPrereqBtn => _t('পূর্বশর্ত সেবা শুরু করুন', 'Start This Prerequisite');
+  String get prerequisiteBadge => _t('পূর্বশর্ত', 'PREREQUISITE');
+  String get prerequisiteForPrefix => _t('পূর্বশর্ত সেবা • মূল সেবা:', 'PREREQUISITE • For:');
+  String get prerequisiteCompletedReturnMsg => _t(
+        'পূর্বশর্ত সম্পন্ন হয়েছে! মূল সেবায় ফিরে যাওয়া হচ্ছে...',
+        'Prerequisite completed! Returning to your original service...',
+      );
 
   // FR29 Government Fees & Payment Guidance
   String get paymentGuideTitle => _t('সরকারি ফি ও পেমেন্ট নির্দেশিকা', 'Official Fee & Payment Guidance');

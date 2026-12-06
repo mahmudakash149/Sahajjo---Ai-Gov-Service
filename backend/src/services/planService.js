@@ -203,7 +203,9 @@ function addDaysIso(days) {
 }
 
 function isPaymentStepTitle(titleEn = '', titleBn = '') {
-  return /(fee|challan|pay|dcr|ফি|চালান|পরিশোধ)/i.test(`${titleEn} ${titleBn}`);
+  const enMatch = /\b(fee|fees|challan|pay|payment|dcr)\b/i.test(String(titleEn || ''));
+  const bnMatch = /(?:^|[\s/,(])(ফি|চালান|পরিশোধ|ডিসিআর)(?=$|[\s/,)])/.test(String(titleBn || ''));
+  return enMatch || bnMatch;
 }
 
 function getStepMiniGuidelines(serviceId, stepOrder, titleEn = '', titleBn = '') {

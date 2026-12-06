@@ -113,12 +113,16 @@ class ApiService {
   Future<Map<String, dynamic>> submitFollowUpAnswer(
     String token,
     dynamic requestId,
-    dynamic answers,
-  ) =>
+    dynamic answers, {
+    String? language,
+  }) =>
       _send(() => http.post(
             _u('/requests/$requestId/follow-up'),
             headers: {..._json, 'Authorization': 'Bearer $token'},
-            body: jsonEncode({'answers': answers}),
+            body: jsonEncode({
+              'answers': answers,
+              if (language != null) 'language': language,
+            }),
           ));
 
   Future<List<Map<String, dynamic>>> getMyServiceRequests(String token) async {
