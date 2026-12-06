@@ -674,7 +674,6 @@ class _GuidanceBottomSheetWidgetState extends State<GuidanceBottomSheetWidget> {
     final confidence = ((_ai['confidence'] ?? 0.9) * 100).toInt();
     final summary = _ai['summary']?.toString() ?? '';
     final docs = (_ai['requiredDocuments'] as List? ?? []).map((e) => e.toString()).toList();
-    final steps = (_ai['steps'] as List? ?? []).map((e) => e.toString()).toList();
 
     final rawQuestions = _ai['followUpQuestions'] as List? ?? [];
     final followUpQuestions = rawQuestions.whereType<Map>().toList();
