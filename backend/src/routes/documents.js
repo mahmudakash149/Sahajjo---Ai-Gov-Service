@@ -33,6 +33,7 @@ router.post('/confirm', requireAuth, ctrl.confirmUpload);
 router.post('/upload', requireAuth, upload.single('file'), ctrl.uploadDirect);
 router.get('/request/:requestId', requireAuth, ctrl.listByRequest);
 router.post('/request/:requestId/readiness', requireAuth, ctrl.getReadinessReport);
+router.delete('/my/all', requireAuth, ctrl.deleteAllMyDocuments);
 router.delete('/:id', requireAuth, ctrl.deleteDocument);
 
 module.exports = router;

@@ -797,10 +797,15 @@ Respond ONLY with valid JSON in this EXACT structure (no markdown formatting, no
 
     const parsedId = Number(parsed.serviceId);
     const serviceId = Number.isInteger(parsedId) && parsedId >= 0 ? parsedId : 0;
-    if (parsed.outOfScope === true || serviceId === 0) {
+    if (parsed.outOfScope === true || serviceId < 1 || serviceId > 5) {
+      const isBn = language === 'bn';
       return {
         ...buildOutOfScopeDiagnosis(language),
-        ...(parsed.summary ? { summary: parsed.summary } : {}),
+        serviceName: 'Coming Soon',
+        serviceNameBn: 'শীঘ্রই আসছে',
+        summary: isBn
+          ? 'এই সেবাটি এখনও যুক্ত হয়নি, শীঘ্রই আসছে।'
+          : 'Service not available yet, coming soon.',
         aiPowered: true,
       };
     }
@@ -979,35 +984,16 @@ function fallbackClassifier(text, language = 'bn') {
   ) {
     matched = GOVERNMENT_CATALOG.find((s) => s.id === 1);
     confidence = 0.95;
-  } else if (
-    lower.includes('ড্রাইভিং') ||
-    lower.includes('driving') ||
-    lower.includes('ড্রাইভার') ||
-    lower.includes('driver') ||
-    lower.includes('লাইসেন্স') ||
-    lower.includes('brta')
-  ) {
-    matched = GOVERNMENT_CATALOG.find((s) => s.id === 7);
-    confidence = 0.93;
-  } else if (
-    lower.includes('মৃত্যু') ||
-    lower.includes('death') ||
-    lower.includes('মারা') ||
-    lower.includes('mrittu')
-  ) {
-    matched = GOVERNMENT_CATALOG.find((s) => s.id === 6);
-    confidence = 0.95;
-  } else if (
-    lower.includes('টিন') ||
-    lower.includes('tin') ||
-    lower.includes('কর') ||
-    lower.includes('tax') ||
-    lower.includes('incometax')
-  ) {
-    matched = GOVERNMENT_CATALOG.find((s) => s.id === 8);
-    confidence = 0.91;
   } else {
-    return buildOutOfScopeDiagnosis(language);
+    const isBn = language === 'bn';
+    return {
+      ...buildOutOfScopeDiagnosis(language),
+      serviceName: 'Coming Soon',
+      serviceNameBn: 'শীঘ্রই আসছে',
+      summary: isBn
+        ? 'এই সেবাটি এখনও যুক্ত হয়নি, শীঘ্রই আসছে।'
+        : 'Service not available yet, coming soon.',
+    };
   }
 
   const isBn = language === 'bn';

@@ -579,6 +579,15 @@ class ApiService {
     return Map<String, dynamic>.from(res['plan'] ?? {});
   }
 
+  // ── FR30: Delete All My Documents ──
+
+  Future<void> deleteAllMyDocuments(String token) async {
+    await _send(() => http.delete(
+          _u('/documents/my/all'),
+          headers: {'Authorization': 'Bearer $token'},
+        ));
+  }
+
   Future<Map<String, dynamic>> _send(
     Future<http.Response> Function() call, {
     Duration timeout = _timeout,

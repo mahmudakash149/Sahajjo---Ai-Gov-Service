@@ -33,7 +33,7 @@ class S {
   // Service catalog (FR3)
   String get services => _t('সেবা তালিকা', 'Service Catalog');
   String get searchHint => _t('সেবা খুঁজুন…', 'Search services…');
-  String get noServices => _t('কোনো সেবা পাওয়া যায়নি।', 'No services found.');
+  String get noServices => _t('এই সেবাটি এখনও যুক্ত হয়নি, শীঘ্রই আসছে।', 'Service not available yet, coming soon.');
   String get retry => _t('আবার চেষ্টা করুন', 'Try again');
   String get priorityService => _t('অগ্রাধিকার সেবা', 'Priority service');
   String get category => _t('বিভাগ', 'Category');
@@ -259,4 +259,10 @@ class S {
   String get completeAllStepsHint => _t('সকল ধাপ সম্পন্ন হলে বাটনটি সক্রিয় হবে', 'Complete all steps to activate this button');
   String get planCompletedSuccessMsg => _t('অভিনন্দন! আপনার কর্মপরিকল্পনা সম্পন্ন হিসেবে চিহ্নিত হয়েছে।', 'Plan marked as completed!');
   String get skipUploadHint => _t('আপনি কোনো নথি আপলোড করতে না চাইলে এই ধাপটি এড়িয়ে সরাসরি পরিকল্পনায় যেতে পারেন।', 'You can skip this option if you don\'t want to upload any document.');
+
+  // Data Privacy & Controls (FR30)
+  String get privacyControlsTitle => _t('ডেটা ও গোপনীয়তা নিয়ন্ত্রণ', 'Privacy & Data Controls');
+  String get deleteAllDocsBtn => _t('সব আপলোডকৃত নথি মুছুন', 'Delete All Uploaded Documents');
+  String get deleteAllDocsConfirm => _t('আপনার আপলোড করা সব নথি স্থায়ীভাবে মুছে ফেলা হবে। নিশ্চিত?', 'Permanently delete all your uploaded documents?');
+  String get allDocsDeletedMsg => _t('সকল আপলোডকৃত নথি মুছে ফেলা হয়েছে।', 'All uploaded documents have been deleted.');
 }

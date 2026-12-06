@@ -107,21 +107,30 @@ describe('Out-of-Scope / Extraterrestrial Guard (Request Triage + Verified Q&A)'
     }
   });
 
-  it('enforces out-of-scope guard across ALL 8 catalog services while preserving valid matches 1..8', async () => {
-    const all8Valid = [
+  it('enforces out-of-scope guard across ALL 5 RAG-supported services while returning coming-soon/0 for 6..8 and out-of-scope', async () => {
+    const valid5 = [
       { id: 1, q: 'বাচ্চার জন্ম নিবন্ধন করবো' },
       { id: 2, q: 'এনআইডি কার্ড সংশোধন করবো' },
       { id: 3, q: 'নতুন ই-পাসপোর্ট আবেদন করবো' },
       { id: 4, q: 'জমির ই-নামজারি বা খারিজ করবো' },
       { id: 5, q: 'দোকানের নতুন ট্রেড লাইসেন্স করবো' },
-      { id: 6, q: 'মৃত্যু নিবন্ধন সনদ করবো' },
-      { id: 7, q: 'নতুন ড্রাইভিং লাইসেন্স করবো' },
-      { id: 8, q: 'নতুন ই-টিআইএন নিবন্ধন করবো' },
     ];
-    for (const tc of all8Valid) {
+    for (const tc of valid5) {
       const fb = fallbackClassifier(tc.q, 'bn');
       assert.equal(fb.serviceId, tc.id, `Valid query failed for service ${tc.id}`);
       assert.equal(Boolean(fb.outOfScope), false);
+    }
+
+    const comingSoonServices = [
+      'মৃত্যু নিবন্ধন সনদ করবো',
+      'নতুন ড্রাইভিং লাইসেন্স করবো',
+      'নতুন ই-টিআইএন নিবন্ধন করবো',
+    ];
+    for (const q of comingSoonServices) {
+      const fb = fallbackClassifier(q, 'bn');
+      assert.equal(fb.serviceId, 0, `Unsupported service should return 0: ${q}`);
+      assert.equal(fb.outOfScope, true);
+      assert.equal(fb.isVerified, false);
     }
 
     const all8OutOfScope = [

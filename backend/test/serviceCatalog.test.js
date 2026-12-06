@@ -7,9 +7,9 @@ const {
 } = require('../src/controllers/serviceController');
 
 test('FR3 Service Catalog Test Suite', async (t) => {
-  await t.test('1. Should return all 8 services when search query is empty', () => {
+  await t.test('1. Should return all 5 RAG-covered priority services when search query is empty', () => {
     const results = filterFallback('');
-    assert.equal(results.length, 8);
+    assert.equal(results.length, 5);
     assert.deepEqual(results, FALLBACK_SERVICES);
   });
 
