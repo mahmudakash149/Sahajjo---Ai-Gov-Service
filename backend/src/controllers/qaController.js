@@ -160,8 +160,19 @@ async function submitQaFeedback(req, res, next) {
   }
 }
 
+function getUnverifiedQaFallback() {
+  return inMemoryQaHistory
+    .filter((item) => !item.isVerified)
+    .map((item) => ({
+      id: item.id,
+      question: item.question,
+      createdAt: item.createdAt,
+    }));
+}
+
 module.exports = {
   askQuestion,
   getQaHistory,
   submitQaFeedback,
+  getUnverifiedQaFallback,
 };
