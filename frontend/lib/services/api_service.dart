@@ -456,6 +456,67 @@ class ApiService {
             body: jsonEncode({'locked': locked}),
           ));
 
+  Future<Map<String, dynamic>> getAdminChecklists(
+    String token, {
+    int? serviceId,
+    String? caseType,
+  }) async {
+    final params = <String, String>{};
+    if (serviceId != null) params['serviceId'] = serviceId.toString();
+    if (caseType != null && caseType.isNotEmpty) params['caseType'] = caseType;
+    return _send(() => http.get(
+          _u('/admin/checklists').replace(queryParameters: params.isEmpty ? null : params),
+          headers: {'Authorization': 'Bearer $token'},
+        ));
+  }
+
+  Future<Map<String, dynamic>> saveAdminChecklistDoc(
+    String token, {
+    dynamic id,
+    required Map<String, dynamic> payload,
+  }) async =>
+      _send(() => id != null
+          ? http.put(_u('/admin/checklists/documents/$id'),
+              headers: {..._json, 'Authorization': 'Bearer $token'}, body: jsonEncode(payload))
+          : http.post(_u('/admin/checklists/documents'),
+              headers: {..._json, 'Authorization': 'Bearer $token'}, body: jsonEncode(payload)));
+
+  Future<void> deleteAdminChecklistDoc(String token, dynamic id) async =>
+      _send(() => http.delete(
+            _u('/admin/checklists/documents/$id'),
+            headers: {'Authorization': 'Bearer $token'},
+          ));
+
+  Future<Map<String, dynamic>> saveAdminChecklistFee(
+    String token, {
+    dynamic id,
+    required Map<String, dynamic> payload,
+  }) async =>
+      _send(() => id != null
+          ? http.put(_u('/admin/checklists/fees/$id'),
+              headers: {..._json, 'Authorization': 'Bearer $token'}, body: jsonEncode(payload))
+          : http.post(_u('/admin/checklists/fees'),
+              headers: {..._json, 'Authorization': 'Bearer $token'}, body: jsonEncode(payload)));
+
+  Future<Map<String, dynamic>> saveAdminChecklistOffice(
+    String token, {
+    dynamic id,
+    required Map<String, dynamic> payload,
+  }) async =>
+      _send(() => id != null
+          ? http.put(_u('/admin/checklists/offices/$id'),
+              headers: {..._json, 'Authorization': 'Bearer $token'}, body: jsonEncode(payload))
+          : http.post(_u('/admin/checklists/offices'),
+              headers: {..._json, 'Authorization': 'Bearer $token'}, body: jsonEncode(payload)));
+
+  Future<List<Map<String, dynamic>>> getAdminUnverifiedQuestions(String token) async {
+    final res = await _send(() => http.get(
+          _u('/admin/unverified-questions'),
+          headers: {'Authorization': 'Bearer $token'},
+        ));
+    return (res['questions'] as List? ?? []).map((e) => Map<String, dynamic>.from(e)).toList();
+  }
+
   Future<Map<String, dynamic>> updateProfile(
     String token, {
     required String fullName,
