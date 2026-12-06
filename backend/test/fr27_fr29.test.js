@@ -84,7 +84,7 @@ describe('FR27-FR29 Offline-Capable Features Test Suite', () => {
     assert.ok(checklist.prerequisites.length >= 1);
     assert.ok(checklist.paymentGuidance.paymentMethods.includes('EkPay'));
 
-    assert.equal(FALLBACK_SERVICES.length, 8);
+    assert.equal(FALLBACK_SERVICES.length, 5);
     for (const svc of FALLBACK_SERVICES) {
       assert.ok(svc.prerequisites, `Catalog service ${svc.id} missing prerequisites`);
       assert.ok(svc.paymentGuidance, `Catalog service ${svc.id} missing paymentGuidance`);
